@@ -16,4 +16,8 @@ Check each, recording table name, row count / date coverage, and any permission 
 3. **Compustat historical GICS** (`comp.co_hgic`): gvkey, gsector, ggroup, gind, gsubind, indfrom/indthru.
 4. **CCM link table** (`crsp.ccmxpf_linktable` or the v2 equivalent): gvkey ↔ lpermno with link dates, linktype, linkprim.
 
+Also verify against real data (left open by ticket 04, see `../research/crsp-ciz-delisting.md`):
+- The `DlyRetMissFlg` codes, and which delisting-type field/values mean merger or exchange (they decide the 0% vs −30% fill).
+- Lehman (2008) and one cash buyout show a `DlyDelFlg='Y'` row with a sane `DlyRet`.
+
 Record how auth works: is `WRDS_TOKEN` a password for the `wrds` package / pgpass, or a token for some other API? Does Duo 2FA get in the way? If the agent can't authenticate alone, hand the human a precise checklist (HITL).

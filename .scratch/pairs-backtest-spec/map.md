@@ -14,7 +14,7 @@ A **locked spec** for a simple, honest pairs-trading backtest on the point-in-ti
   - Data: WRDS only (CRSP CIZ daily, Compustat historical index constituents + historical GICS, CCM link). No Bloomberg, no yfinance, no Wikipedia.
   - Identity: CRSP `PERMNO` is the durable ID. No hand-built ID, no CUSIP/SEDOL mapping.
   - Returns: CRSP `DlyRet` (total return, includes delisting returns). Spread is built on a total-return index `cumprod(1+DlyRet)`, not raw price. No corporate-action audit.
-  - Dates: 2005–2025; 2005–06 is the first formation window.
+  - Dates: 2005–2025; the first formation window starts Jan 2005 (with the 12-month window from ticket 03, trading starts Jan 2006).
   - Signal: same-sector pairs, Engle-Granger cointegration, hedge ratio γ re-estimated at each reselection. Entry |z| ≥ 2 (fixed). Stop at |z| = 4 (fixed, not tuned). Exit z comes from literature research.
   - Open trades run to their own exit (exit z, stop, or delisting) with γ and σ frozen at entry. Reselection only governs *new* entries. **Assumption, stated in the spec**: pairs that stay cointegrated get reselected naturally, so we aren't churning the same pairs.
   - Delisting: the pair dies on the delisting date. Book the delisted leg's CRSP delisting return, close the other leg the same day, and don't follow into an acquirer.
@@ -28,6 +28,10 @@ A **locked spec** for a simple, honest pairs-trading backtest on the point-in-ti
 ## Decisions so far
 
 <!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
+
+- [Old project post-mortem](issues/02-old-project-post-mortem.md): about the cash rate, raw Sharpe ≈ 0, even with survivorship and look-ahead bias helping. Bugs in pair positions and sizing mean the old numbers can't be trusted. Keep sector pairs, EG p < 0.05, formation-only β, half-life idea, entry 2 / stop 4. Freeze σ at entry. Drop VIX, time stop, sector cap, z-grid, leverage, backtrader.
+- [Strategy constants from the literature](issues/03-literature-constants.md): 12-month formation, 6-month reselection (GGR 2006 / RLF 2016). EG p < 0.05 run both directions, keep the lower p. γ from OLS on log total-return index. Formation μ/σ frozen. Entry 2, exit 0, no half-life filter, top 20 pairs by p. Stop at 4 has no literature source but is kept as our choice. Robustness candidates: 24-month formation, quarterly reselection, distance-ranked selection.
+- [How CRSP CIZ handles delistings](issues/04-crsp-ciz-delisting-behavior.md): use only `dsf_v2.DlyRet`. Delisting return is on one extra row with `DlyDelFlg='Y'` (date D), covering cash, acquirer shares and OTC (Lehman ≈ −60%). Pair dies at D, both legs booked on D. If NULL: 0 for mergers, −30% (Shumway) otherwise, logged. Never add legacy delist tables (double count). Avoid the date-bounded join that drops the `'Y'` row.
 
 ## Not yet specified
 
