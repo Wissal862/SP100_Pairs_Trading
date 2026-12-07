@@ -11,7 +11,7 @@ A **locked spec** for a simple, honest pairs-trading backtest on the point-in-ti
 - **Spirit**: proof of concept that we understand backtesting and pairs trading. Elegance and simplicity over robustness. If WRDS already handles something, use it; don't rebuild it.
 - **No overfitting**: every constant (formation window, reselection cadence, exit z, half-life bounds…) is fixed *before* any backtest, sourced from literature. Sensitivity runs are reported once at the end as a robustness table and never change the headline result.
 - **Settled during charting** (2026-12-07 grilling, not tickets):
-  - Data: WRDS only (CRSP CIZ daily, Compustat historical index constituents + historical GICS, CCM link). No Bloomberg, no yfinance, no Wikipedia.
+  - Data: WRDS only (CRSP CIZ daily, CRSP S&P 500 membership (Compustat index history is current-members-only, per ticket 01), Compustat historical GICS, CCM link). No Bloomberg, no yfinance, no Wikipedia.
   - Identity: CRSP `PERMNO` is the durable ID. No hand-built ID, no CUSIP/SEDOL mapping.
   - Returns: CRSP `DlyRet` (total return, includes delisting returns). Spread is built on a total-return index `cumprod(1+DlyRet)`, not raw price. No corporate-action audit.
   - Dates: 2005–2025; the first formation window starts Jan 2005 (with the 12-month window from ticket 03, trading starts Jan 2006).
@@ -32,6 +32,7 @@ A **locked spec** for a simple, honest pairs-trading backtest on the point-in-ti
 - [Old project post-mortem](issues/02-old-project-post-mortem.md): about the cash rate, raw Sharpe ≈ 0, even with survivorship and look-ahead bias helping. Bugs in pair positions and sizing mean the old numbers can't be trusted. Keep sector pairs, EG p < 0.05, formation-only β, half-life idea, entry 2 / stop 4. Freeze σ at entry. Drop VIX, time stop, sector cap, z-grid, leverage, backtrader.
 - [Strategy constants from the literature](issues/03-literature-constants.md): 12-month formation, 6-month reselection (GGR 2006 / RLF 2016). EG p < 0.05 run both directions, keep the lower p. γ from OLS on log total-return index. Formation μ/σ frozen. Entry 2, exit 0, no half-life filter, top 20 pairs by p. Stop at 4 has no literature source but is kept as our choice. Robustness candidates: 24-month formation, quarterly reselection, distance-ranked selection.
 - [How CRSP CIZ handles delistings](issues/04-crsp-ciz-delisting-behavior.md): use only `dsf_v2.DlyRet`. Delisting return is on one extra row with `DlyDelFlg='Y'` (date D), covering cash, acquirer shares and OTC (Lehman ≈ −60%). Pair dies at D, both legs booked on D. If NULL: 0 for mergers, −30% (Shumway) otherwise, logged. Never add legacy delist tables (double count). Avoid the date-bounded join that drops the `'Y'` row.
+- [Test WRDS access](issues/01-test-wrds-access.md): `.env` token is a WRDS REST API token; works AFK, no Duo. Compustat index history is current-members-only → universe = CRSP `dsp500list_v2` top-100 fallback. `dsf_v2` / `co_hgic` / CCM all good to 2025-12-31. API traps: exact-match filters only; `count`/`next` lie, so pull per PERMNO with `limit=50000`. Lehman (−60%) and cash-buyout delisting rows verified; SVB/Signature have NULL delisting returns (≈ −99% by price).
 
 ## Not yet specified
 
