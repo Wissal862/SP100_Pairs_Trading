@@ -15,7 +15,7 @@ A **locked spec** for a simple, honest pairs-trading backtest on the 100 largest
   - Identity: CRSP `PERMNO` is the durable ID. No hand-built ID, no CUSIP/SEDOL mapping.
   - Returns: CRSP `DlyRet` (total return, includes delisting returns). Spread is built on a total-return index `cumprod(1+DlyRet)`, not raw price. No corporate-action audit.
   - Dates: 2005–2025; the first formation window starts Jan 2005 (with the 12-month window from ticket 03, trading starts Jan 2006).
-  - Signal: same-sector pairs, Engle-Granger cointegration, hedge ratio γ re-estimated at each reselection. Entry |z| ≥ 2 (fixed). Stop at |z| = 4 (fixed, not tuned). Exit z comes from literature research.
+  - Signal: same-sub-industry pairs (see Sector mapping rule), Engle-Granger cointegration, hedge ratio γ re-estimated at each reselection. Entry |z| ≥ 2 (fixed). Stop at |z| = 4 (fixed, not tuned). Exit z comes from literature research.
   - Open trades run to their own exit (exit z, stop, or delisting) with γ and σ frozen at entry. Reselection only governs *new* entries. **Assumption, stated in the spec**: pairs that stay cointegrated get reselected naturally, so we aren't churning the same pairs.
   - Delisting: the pair dies on the delisting date. Book the delisted leg's CRSP delisting return, close the other leg the same day, and don't follow into an acquirer.
   - A leg that leaves the S&P 100 but keeps trading: the trade runs to its normal exit; the stock is dropped from future selection only.
@@ -35,6 +35,7 @@ A **locked spec** for a simple, honest pairs-trading backtest on the 100 largest
 - [Test WRDS access](issues/01-test-wrds-access.md): `.env` token is a WRDS REST API token; works AFK, no Duo. Compustat index history is current-members-only → universe = CRSP `dsp500list_v2` top-100 fallback. `dsf_v2` / `co_hgic` / CCM all good to 2025-12-31. API traps: exact-match filters only; `count`/`next` lie, so pull per PERMNO with `limit=50000`. Lehman (−60%) and cash-buyout delisting rows verified; SVB/Signature have NULL delisting returns (≈ −99% by price).
 - [Universe and data recipe](issues/05-universe-and-data-recipe.md): universe re-formed every 6 months on the last formation day. It's the top 100 eligible S&P 500 companies by summed PERMCO cap. One largest-cap PERMNO per company. Eligible = in index + trading since formation start + verified CCM link (LU/LC, P/C). Normal-day NULL return = 0%. NULL delisting return = `Y`-row price if present, else 0% merger / −30%. Panel carries all GICS levels and `in_universe`; REST pull cached under `data/raw/`.
 - Check S&P 100 history via WRDS login (ticket deleted): tried, didn't work. The Postgres login also has only today's members, so the fallback universe stands. Script and evidence deleted to keep the repo lean.
+- [Sector mapping rule](issues/06-sector-mapping-rule.md): pairs must share a GICS **sub-industry** on the ranking date, frozen for the period; no special rule for reshuffles. Robustness: industry, then industry group and sector.
 
 ## Not yet specified
 

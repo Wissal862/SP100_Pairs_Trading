@@ -19,3 +19,7 @@ _Avoid_: valid, clean
 **Security**:
 One tradable share class of a company, identified by its CRSP PERMNO. Each company trades through its largest-cap security.
 _Avoid_: ticker, share class, stock
+
+**Sub-industry**:
+The GICS sub-industry a company belongs to on the ranking date. Two companies can form a pair only if they share one.
+_Avoid_: sector (that's the broadest GICS level), industry
