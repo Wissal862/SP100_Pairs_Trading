@@ -1,0 +1,330 @@
+I think the data-focused approach makes sense, especially given Professor Conklin's feedback. We don't need Bloomberg for now: CRSP and Compustat should provide most of what we need, including total returns, corporate actions and permanent identifiers.
+
+The biggest uncertainty is access to historical S&P 100 membership.
+
+1. What databases do we actually need?
+Think of WRDS as the platform that gives us access to several databases.
+
+WRDS
+
+Data access platform
+CRSP
+
+Prices, returns, corporate events
+Compustat
+
+Company information, GICS
+CCM
+
+Links the two databases
+NYU lists CRSP, Compustat and the merged database among its research resources, although individual dataset permissions need to be checked in your WRDS account.
+
+guides.nyu.edu+1
+2. The six datasets we need to download
+Data collection checklist
+0/7 collected
+
+Historical S&P 100 constituents — S&P / Compustat / Finaeon
+
+Which companies belonged to the index and when.
+
+Daily Stock File — CRSP
+
+Daily prices, total returns, trading volume and market capitalization.
+
+Security Names History — CRSP
+
+Historical tickers, company names, CUSIPs and permanent identifiers.
+
+Delisting History — CRSP
+
+When and why companies disappeared, and the resulting returns.
+
+Distribution History — CRSP
+
+Dividends, splits and other corporate actions.
+
+Historical GICS classifications — Compustat
+
+The industry and sector of each company at each point in time.
+
+CRSP–Compustat Linking Table — CCM
+
+Connects CRSP security identifiers to Compustat company identifiers.
+3. Exactly which variables to download
+I suggest using January 2005 – December 2025, giving us one year of initial estimation data and 20 complete years for backtesting.
+
+Dataset 1 — Historical index constituents
+We need:
+
+Variable
+
+Purpose
+
+Company name
+
+Identify the company
+
+GVKEY / PERMNO
+
+Permanent identifiers, if available
+
+Historical ticker
+
+Identify the stock at the time
+
+Membership start date
+
+When it entered the index
+
+Membership end date
+
+When it left the index
+
+Issue identifier (IID)
+
+Distinguish different securities
+
+This is our first priority. Do not download only today's S&P 100 companies.
+
+Dataset 2 — CRSP Daily Stock File
+Prefer Stock Version 2 (CIZ), the newer CRSP format.
+
+wrds-www.wharton.upenn.edu
+Variable
+
+Meaning
+
+PERMNO
+
+Permanent security identifier
+
+PERMCO
+
+Permanent company identifier
+
+DlyCalDt
+
+Trading date
+
+DlyPrc
+
+Daily price
+
+DlyRet
+
+Daily total return
+
+DlyRetx
+
+Return excluding dividends/distributions
+
+DlyVol
+
+Trading volume
+
+ShrOut
+
+Shares outstanding
+
+DlyCap
+
+Market capitalization
+
+DlyDelFlg
+
+Delisting flag
+
+DlyRetMissFlg
+
+Missing return flag
+
+DlyPrcFlg
+
+Price quality/type flag
+
+Good news: CRSP already provides calculated total returns. We do not necessarily need to manually reconstruct every dividend and stock split. CRSP specializes in precisely these corporate-action adjustments.
+
+Center for Research in Security Prices
+Dataset 3 — Security Names History
+Variable
+
+Purpose
+
+PERMNO
+
+Track the security over time
+
+PERMCO
+
+Track the company
+
+Company name
+
+Historical name
+
+Ticker
+
+Historical trading symbol
+
+CUSIP
+
+Security identifier
+
+Effective start date
+
+Beginning of identifier validity
+
+Effective end date
+
+End of identifier validity
+
+This addresses the durable identifier problem that Professor Conklin discussed.
+
+Dataset 4 — Delisting History
+We want the delisting date, reason/code, delisting return, final value and acquiring company's identifier where available.
+
+Be careful: the newer CRSP CIZ return series already incorporates available delisting returns. We must verify the flags and avoid counting those losses twice.
+
+tidyfinance+1
+Dataset 5 — Corporate Actions / Distribution History
+We want event dates, distribution codes, dividend amounts, split adjustment factors, merger-related distributions and any acquiring security identifiers.
+
+We will use these primarily to audit the accuracy of the total return series.
+
+Dataset 6 — Compustat Historical GICS
+Variable
+
+Purpose
+
+GVKEY
+
+Permanent company ID
+
+GICS sector
+
+Sector alignment
+
+GICS industry group
+
+More precise filtering
+
+GICS industry
+
+Identify similar businesses
+
+GICS subindustry
+
+Most granular classification
+
+Effective start/end dates
+
+Prevent look-ahead bias
+
+We need historical classifications, not just today's GICS classifications.
+
+Dataset 7 — CRSP–Compustat Linking Table
+Variable
+
+Purpose
+
+GVKEY
+
+Compustat identifier
+
+LPERMNO
+
+CRSP security identifier
+
+LPERMCO
+
+CRSP company identifier
+
+LINKDT
+
+Link start date
+
+LINKENDDT
+
+Link end date
+
+LINKTYPE
+
+Link type
+
+LINKPRIM
+
+Primary security designation
+
+This allows us to merge the two databases without relying on potentially changing tickers.
+
+4. What our final clean dataset should look like
+Eventually, we want a dataset resembling this:
+
+Illustrative data, not actual historical observations.
+Date
+
+PERMNO
+
+Ticker
+
+Sector
+
+Return
+
+In index
+
+2007-01-03
+
+10001
+
+JPM
+
+Financials
+
+0.5%
+
+Yes
+
+2007-01-03
+
+10002
+
+GS
+
+Financials
+
+0.3%
+
+Yes
+
+2007-01-03
+
+10003
+
+LEH
+
+Financials
+
+−0.2%
+
+Yes
+
+Every security will have a historical record, even if it subsequently disappears.
+
+5. Let's start with WRDS now
+Go to:
+
+WRDS login
+
+Wharton Research Data Services
+Open
+NYU WRDS dataset guide
+
+NYU database subscriptions
+NYU historical index constituents guide
+
+Finaeon and LSEG alternatives if WRDS lacks S&P 100 membership
+NYU also provides access to historical index research resources through Finaeon and LSEG Workspace, so we have alternatives to Bloomberg. Exact S&P 100 coverage still needs verification.
+
+FAQs

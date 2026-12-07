@@ -1,0 +1,15 @@
+Email context:
+We hope you're doing well.
+
+We would like to run a mean reversion pairs trading strategy on the S&P 100 over the past 20 years. We'd use GICS sector mapping to group the stocks, test pairs in the same sector for cointegration, and then trade them walking forward from 20 years ago.
+
+The data will probably be pretty complicated to get right. Over 20 years, stocks get acquired, merge, or get bought out at a cash price, so a lot of names that were in the index back then aren't around now. WRDS has delisting flags that show what happened to a stock and when, so we plan to use those. We'll probably also need to look at CIK numbers to follow a company when it changes its ticker symbol.
+
+As an example, JPM and Goldman Sachs could be a pair over the past 20 years. Back then you might also have traded Lehman as a pair, and you wouldn't have known it was going to blow up. We may need to use CUSIP or some other stock identifier. 
+
+We think this would be a good project for showing that we can remove look-ahead bias and that we understand Sharpe ratios, trading, and tear sheets. Mainly, though, it's about building a rigorous backtest on the right data. Strategies are pretty easy to make, but if your backtest is bad, no one knows if the strategy is good.
+
+We also want to see whether pairs trading holds up as a strategy over time, whether it needs something like NLP on news to work, and whether a shutoff signal is sophisticated enough on its own.
+
+
+Thank you, and have a great weekend!
