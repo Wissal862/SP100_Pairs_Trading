@@ -11,12 +11,12 @@ import wrds
 db = wrds.Connection()  # prompts for username/password; offers to save a .pgpass, say yes
 
 hist = db.raw_sql(
-    """select gvkey, iid, "from" as start, thru
+    # dates as ISO text: pandas date_cols segfaults on Python 3.14, and ISO strings compare correctly
+    """select gvkey, iid, "from"::text as start, thru::text as thru
        from comp.idxcst_his where gvkeyx = '000664'""",  # 000664 = S&P 100
-    date_cols=["start", "thru"],
 )
 print(f"rows: {len(hist)}, rows with an end date: {hist['thru'].notna().sum()}, "
-      f"earliest start: {hist['start'].min().date()}")
+      f"earliest start: {hist['start'].min()}")
 
 counts = {}
 for d in ["2005-01-03", "2008-09-12", "2012-06-29", "2016-06-30", "2020-06-30", "2025-12-31"]:
