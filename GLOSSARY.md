@@ -9,7 +9,7 @@ One issuing firm, identified by its CRSP PERMCO. It takes one slot in the univer
 _Avoid_: firm, stock, name
 
 **Universe**:
-The set of companies pairs may be formed from during one trading period: the official S&P 100 members if their history is available, otherwise the 100 largest eligible S&P 500 companies, fixed on the last day of the formation window.
+The set of companies pairs may be formed from during one trading period: the 100 largest eligible S&P 500 companies, fixed on the last day of the formation window.
 _Avoid_: S&P 100 (unless it really is the official index), index, basket
 
 **Eligible**:

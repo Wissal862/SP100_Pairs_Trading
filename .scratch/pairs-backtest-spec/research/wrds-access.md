@@ -4,7 +4,7 @@ Run 2026-12-07 against live WRDS with the token in `.env`.
 
 ## Auth
 
-- `WRDS_TOKEN` is a 40-hex **WRDS REST API token**, not a Postgres password. It is not usable with the `wrds` Python package or a pgpass file (that route needs a WRDS username, password and Duo 2FA; it was not tried).
+- `WRDS_TOKEN` is a 40-hex **WRDS REST API token**, not a Postgres password. It is not usable with the `wrds` Python package or a pgpass file (that route needs a WRDS username, password and Duo 2FA; tried 2026-12-07: its S&P 100 history is also today's members only).
 - Use it as an HTTP header: `Authorization: Token <WRDS_TOKEN>` against `https://wrds-api.wharton.upenn.edu/data/<schema.table>/`. No Duo prompt. Plain `urllib` works; no extra packages are needed.
 - `GET .../data/` lists ~9,900 tables. Every table below returned rows (HTTP 200), so the subscription covers them.
 
