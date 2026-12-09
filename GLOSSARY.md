@@ -23,3 +23,19 @@ _Avoid_: ticker, share class, stock
 **Sub-industry**:
 The GICS sub-industry a company belongs to on the ranking date. Two companies can form a pair only if they share one.
 _Avoid_: sector (that's the broadest GICS level), industry
+
+**Cohort**:
+One self-contained cycle of a 12-month formation window followed by a 6-month trading period. Pairs are selected at the end of formation and any open trades close when the trading period ends.
+_Avoid_: window, epoch, rebalance period
+
+**Pair**:
+An ordered couple of same-sub-industry securities that pass cointegration during formation, tracked in its own independent trading book for one cohort.
+_Avoid_: couple, combo, ticker pair
+
+**Spread**:
+The formation-fitted log-return residual between a pair's two legs, measured in formation standard deviations as its z-score.
+_Avoid_: ratio, price gap, error
+
+**Slot**:
+One of the 20 fixed equal-capital allocations in the portfolio for a cohort, whether occupied by an open trade or sitting idle.
+_Avoid_: bucket, sleeve, slice
