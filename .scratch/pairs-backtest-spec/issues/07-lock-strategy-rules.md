@@ -2,6 +2,7 @@
 
 Type: grilling
 Status: open
+Assignee: Kevin (claimed 2026-12-08)
 Blocked by: 02, 03
 
 ## Question
