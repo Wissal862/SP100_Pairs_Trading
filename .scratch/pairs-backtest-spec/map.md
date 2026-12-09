@@ -11,11 +11,11 @@ A **locked spec** for a simple, honest pairs-trading backtest on the 100 largest
 - **Spirit**: proof of concept that we understand backtesting and pairs trading. Elegance and simplicity over robustness. If WRDS already handles something, use it; don't rebuild it.
 - **No overfitting**: every constant (formation window, reselection cadence, exit z, half-life bounds…) is fixed *before* any backtest, sourced from literature. Sensitivity runs are reported once at the end as a robustness table and never change the headline result.
 - **Settled during charting** (2026-12-07 grilling, not tickets):
-  - Data: WRDS only (CRSP CIZ daily, CRSP S&P 500 membership (Compustat index history is current-members-only, per ticket 01), Compustat historical GICS, CCM link). No Bloomberg, no yfinance, no Wikipedia.
+  - Data: WRDS only (CRSP CIZ daily, CRSP S&P 500 membership (Compustat index history is current-members-only, per [Test WRDS access](issues/01-test-wrds-access.md)), Compustat historical GICS, CCM link). No Bloomberg, no yfinance, no Wikipedia.
   - Identity: CRSP `PERMNO` is the durable ID. No hand-built ID, no CUSIP/SEDOL mapping.
   - Returns: CRSP `DlyRet` (total return, includes delisting returns). Spread is built on a total-return index `cumprod(1+DlyRet)`, not raw price. No corporate-action audit.
-  - Dates: 2005–2025; the first formation window starts Jan 2005 (with the 12-month window from ticket 03, trading starts Jan 2006).
-  - Signal: same-sub-industry pairs (see Sector mapping rule), Engle-Granger cointegration, hedge ratio γ re-estimated at each reselection. Entry |z| ≥ 2 (fixed). Stop at |z| = 4 (fixed, not tuned). Exit z comes from literature research.
+  - Dates: 2005–2025; the first formation window starts Jan 2005 (with the 12-month window from [Strategy constants from the literature](issues/03-literature-constants.md), trading starts Jan 2006).
+  - Signal: same-sub-industry pairs (see [Sector mapping rule](issues/06-sector-mapping-rule.md)), Engle-Granger cointegration, hedge ratio γ re-estimated at each reselection. Entry |z| ≥ 2 (fixed). Stop at |z| = 4 (fixed, not tuned). Exit z = 0 (from [Strategy constants from the literature](issues/03-literature-constants.md)).
   - Open trades run to their own exit (exit z, stop, or delisting) with γ and σ frozen at entry. Reselection only governs *new* entries. **Assumption, stated in the spec**: pairs that stay cointegrated get reselected naturally, so we aren't churning the same pairs.
   - Delisting: the pair dies on the delisting date. Book the delisted leg's CRSP delisting return, close the other leg the same day, and don't follow into an acquirer.
   - A leg that leaves the S&P 100 but keeps trading: the trade runs to its normal exit; the stock is dropped from future selection only.
