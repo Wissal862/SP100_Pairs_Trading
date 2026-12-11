@@ -4,3 +4,6 @@ __pycache__/
 .ipynb_checkpoints/
 data/
 *.parquet
+.venv/
+output_synthetic/
+*.pyc

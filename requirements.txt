@@ -1,0 +1,9 @@
+# Course baseline (HFS starter kit, Python 3.13) plus pyarrow, which is needed only to
+# read the WRDS parquet files in data/. Keep these pins.
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+statsmodels==0.15.0
+matplotlib==3.11.2
+tabulate==0.10.0
+pyarrow==21.0.0
