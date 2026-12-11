@@ -64,23 +64,28 @@ Environment: Python 3.13, pandas 3.0.6, numpy 2.5.3, statsmodels 0.15.0. **Statu
 
 ## 3. Expected values on the real data (from the December 2026 audit)
 
-These have **not yet been reproduced** by our code, because the data is not on this machine yet. `main.py` checks them automatically:
+Reproduced on 2026-12-11 from a fresh WRDS REST API download (`download_wrds.py`):
 
 | Quantity | Documented | Our run |
 |---|---|---|
-| raw daily rows | 3,973,530 | [pending] |
-| panel rows 2005–2025 / securities | 3,778,445 / 985 | [pending] |
-| trading days 2005–2025 / 2006–2025 | 5,283 / 5,031 | [pending] |
-| distinct companies across 40 universes | 236 (237 PERMNOs) | [pending] |
-| delisting rows (2005+) | 344 | [pending] |
-| Lehman / BUD / SVB / SBNY delisting returns | −60.00% / +2.07% / −98.98% / −99.81% | [pending] |
-| drop_ccm / drop_gics / drop_ipo per ranking date | 0 / ≤1 (YHOO) / 0–6 | [pending] |
-| sub-industry candidate pairs per cohort (min/median/max) | 65 / 91.5 / 112 | [pending] |
-| active-window 0% fills | 3 stock-period rows | [pending] |
+| raw daily rows | 3,973,530 | 3,973,530 |
+| panel rows 2005–2025 / securities | 3,778,445 / 985 | 3,778,445 / 985 |
+| trading days 2005–2025 / 2006–2025 | 5,283 / 5,031 | 5,283 / 5,031 |
+| distinct companies across 40 universes | 236 (237 PERMNOs) | 236 (237) |
+| delisting rows (2005+) | 344 | 344 (355 from 2004) |
+| Lehman / BUD / SVB / SBNY delisting returns | −60.00% / +2.07% / −98.98% / −99.81% | −60.0000% / +2.0706% / −98.9840% / −99.8143% |
+| drop_ccm / drop_gics / drop_ipo per ranking date | 0 / ≤1 (YHOO) / 0–6 | 0 / ≤1 (YHOO, to 2017H1) / 0–6 |
+| sub-industry candidate pairs per cohort (min/median/max) | 65 / 91.5 / 112 | 65 / 91.5 / 112 |
+| universe delistings inside trading periods | 21, all mergers with a CRSP return | 21, all mergers with a CRSP return |
+| active-window 0% fills | 3 stock-period rows | 3 (ABBV 2013-01-02; REGN 2015-06-09 in two cohorts) |
+
+Differences, both explained: `co_hgic` has 46,064 rows against the audit's 46,063 (a later WRDS revision), and the first run stopped on check 4 because spec §4.2 lists PERMNO 85914 (Best Buy) for American Tower. All 12 reshuffle PERMNOs were verified by ticker, and AMT was corrected to 86111.
+
+Independent checks of the real results, recomputed outside the pipeline from the raw CRSP returns: the XTO/DVN delisting trade (+0.052441), a CRM/INTU stop-loss (−0.034004) and a DD/DOW period-end trade (+0.000093) match the trade ledger; the Sharpe ratio recomputed from `daily_returns.csv` is −0.3995; and the sum of slot returns divided by 20 equals R_p on every day. Kevin's processed files were not available, so `reconciliation_with_kevin.csv` was not produced; the match with the audit figures above replaces it.
 
 ## 4. Outstanding concerns
 
-1. **Real-data run not done yet.** Everything above was validated on hand-made and synthetic data only.
+1. **Real-data run done (2026-12-11).** All hard-fail checks pass and the audit figures are reproduced (§3).
 2. **Multiple testing.** The bidirectional screen's false-positive rate is about 10.7% (simulated), not 5%. This is documented, reported per cohort, and tested in two exploratory rows (E1 uses BH on the Bonferroni pair p-value 2·min(p_ij, p_ji)) (see `PROJECT_STATUS.md` §4).
 3. **The engine trusts the dense-data check.** A missing return during an open trade raises an error instead of guessing. The variant universes (24-month, quarterly) are not run through the full check list; a gap there would stop the run with a clear message rather than corrupt it.
 4. **Synthetic data is a test tool, not a model of the market.** Its "Sharpe ratio" says nothing about the real strategy.

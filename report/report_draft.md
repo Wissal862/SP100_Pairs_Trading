@@ -5,7 +5,7 @@ author: "Kevin Zhang and Wissal Barday"
 date: "December 2026"
 ---
 
-> **Draft status.** Sections 1–8 and 11 are written. Every empirical number in Sections 9–10 is marked **[PENDING REAL DATA]** and will be filled in from `output/` once `python main.py` has been run on the WRDS files. Numbers quoted in Sections 3–5 come from our data audit (December 2026); the pipeline re-checks each of them automatically on every run.
+> **Draft status.** All sections are written. Every empirical number comes from the final run of `python main.py` on the WRDS data (December 2026), saved in `output/`. The pipeline re-checks the data figures quoted in Sections 3–5 on every run.
 
 ## 1. Introduction and research objective
 
@@ -15,11 +15,13 @@ We investigate whether a standard, literature-based cointegration pairs strategy
 
 In practice this means three things:
 
-1. **No survivorship bias.** We trade only stocks that were actually among the largest companies *at the time*, including those that later went bankrupt (Lehman Brothers), were acquired (Anheuser-Busch, Merrill Lynch) or failed (SVB).
+1. **No survivorship bias.** We trade only stocks that were actually among the largest companies *at the time*, including those that later went bankrupt (Lehman Brothers) or were acquired (Anheuser-Busch, Merrill Lynch).
 2. **No look-ahead bias.** Every decision uses only information available on the day it is made: index membership, industry classification, hedge ratios and trading signals.
 3. **No tuning after the fact.** Every strategy constant was fixed from the academic literature *before* we ran a single backtest, and we keep it even if the results are disappointing.
 
 Our first attempt at this project failed on all three counts (Section 5.3). That failure shaped most of the design choices described below.
+
+**Main finding.** Built this way, the strategy does not work. Over 2006–2025 it earns −0.59% a year in excess of T-bills after costs (Sharpe ratio −0.40), and it loses in both decades. The main reason is pair selection. On average about as many pairs pass the cointegration test as we would expect by pure chance, and more than half of all trades end at the stop-loss because the spread keeps diverging. None of our seven pre-specified robustness variants has a positive excess return (Sections 9–10).
 
 ## 2. Literature review
 
@@ -94,11 +96,21 @@ Prof. Conklin stressed that AI-written data code has to be tested. Our pipeline 
 
 1. Exactly 100 companies, one security per company, in each of the 40 universes; no duplicate rows; no missing or infinite returns; no missing trading day for any universe member during its formation and trading windows.
 2. At every ranking date, no company is dropped for a missing CRSP–Compustat link, at most one is dropped for missing GICS history (Yahoo, see §5.2), and at most ten as recent IPOs.
-3. All 344 delisting rows survive, and the four benchmark events above match to within 5 basis points.
+3. Every delisting row survives (344 rows since 2005), and the four benchmark events above match to within 5 basis points.
 4. The 2016 Real Estate, 2018 Communication Services and 2023 payments GICS reclassifications appear on the right dates.
 5. No trading halts and at most 10 zero-filled returns inside active windows.
 
-[PENDING REAL DATA: results table from `output/data_checks/validation_checks.csv`, and the reconciliation of our rebuild with the panel built earlier in the project.]
+**Results.** We downloaded the WRDS tables again through the WRDS REST API (`download_wrds.py`) and rebuilt everything from them. The download reproduces our earlier data audit: 2,084 index-membership intervals, 996 securities, 3,973,530 daily rows, no duplicates, and coverage from 2 January 2004 to 31 December 2025. The only difference is one extra row in the Compustat GICS history (46,064 rows against 46,063), a later WRDS revision. The rebuilt universes also match the audit: 236 companies (237 securities) enter the top 100 at some point, the number of candidate pairs per cohort ranges from 65 to 112 (median 91.5), and 21 universe members are delisted during a trading period, all of them in mergers with a CRSP delisting return.
+
+| Check | Result |
+|---|---|
+| 1. Universe shape, duplicates, finite returns, complete histories | 40 × 100 companies; 0 duplicates; 0 non-finite returns; 0 missing member-days |
+| 2. Eligibility drops per ranking date | at most 6 recent IPOs, 0 missing CCM links, at most 1 missing GICS (Yahoo, to 2017H1) |
+| 3. Delisting rows and benchmarks | all 355 delisting rows since 2004 kept (344 since 2005, as in the audit); Lehman −60.00%, Anheuser-Busch +2.07%, SVB −98.98%, Signature Bank −99.81% |
+| 4. GICS reclassifications | all 12 expected transitions found on the right dates |
+| 5. Halts and zero-filled returns in active windows | 0 halts; 3 stock-period rows (2 stock-dates: AbbVie's first trading day, 2 January 2013, and Regeneron on 9 June 2015, which falls in two cohorts' windows) |
+
+All checks pass (`output/data_checks/validation_checks.csv`). One check first failed because the GICS reshuffle list in our specification gave the wrong PERMNO for American Tower (85914, which is Best Buy). We verified all twelve PERMNOs by ticker and corrected this one to 86111; no rule or threshold changed.
 
 ## 4. Historical investment universe construction
 
@@ -178,7 +190,9 @@ We rank qualifying pairs by p-value and keep at most 20 (GGR and RLF also trade 
 
 In a median cohort we run about 92 tests, so some pairs will pass at 5% purely by chance. Testing both directions and keeping the better p-value makes this worse. We measured this with simulations of pairs that are *not* cointegrated (252 days, 2,000 draws each): independent random walks, random walks with a realistic drift (about 10% a year), and random walks with correlated shocks (correlation 0.6, as for two stocks in the same industry). In all three cases the one-direction test rejects 6–7% of the time, but "the better of two directions" rejects **10–11%** of the time (Monte Carlo standard error about 0.7 points), roughly double the nominal 5%. Across ~92 candidates, that means about 10 pairs per cohort can pass with no true relationship at all. Some of our 20 selected pairs are therefore likely to be false discoveries. This is a common weakness of cointegration pair screens rather than a bug in ours.
 
-We did not change the locked method after finding this. Instead we report, for each cohort, the number of qualifying pairs against the number expected by chance. Because the smaller of two p-values is not itself a valid p-value, any false-discovery correction must first correct for the two directions. We use the Bonferroni pair p-value $p_{\text{pair}} = \min(1,\ 2\min(p_{ij}, p_{ji}))$, which the same simulations show brings the false-positive rate back to 5–6%. We then apply the Benjamini–Hochberg (1995) procedure within each cohort. We report the resulting q-value of every pair and run two **exploratory** variants that keep the headline screen but demand stronger evidence: (E1) only pairs with q < 5%, and (E2) only pairs with $\min(p_{ij},p_{ji}) < 1\%$. They are saved separately from the locked robustness table and are not alternative headline results. [PENDING REAL DATA: multiple-testing table.]
+We did not change the locked method after finding this. Instead we report, for each cohort, the number of qualifying pairs against the number expected by chance. Because the smaller of two p-values is not itself a valid p-value, any false-discovery correction must first correct for the two directions. We use the Bonferroni pair p-value $p_{\text{pair}} = \min(1,\ 2\min(p_{ij}, p_{ji}))$, which the same simulations show brings the false-positive rate back to 5–6%. We then apply the Benjamini–Hochberg (1995) procedure within each cohort. We report the resulting q-value of every pair and run two **exploratory** variants that keep the headline screen but demand stronger evidence: (E1) only pairs with q < 5%, and (E2) only pairs with $\min(p_{ij},p_{ji}) < 1\%$. They are saved separately from the locked robustness table and are not alternative headline results.
+
+The simulation is re-run with the main pipeline (2,000 draws of independent random walks; `output/eg_null_size_simulation.csv`). It gives a false-positive rate of 6.0% for one direction, 10.7% for the better of two directions, and 5.7% for the Bonferroni pair p-value. On our data an average cohort has 89.6 candidate pairs, of which 9.7 qualify, against 9.6 expected by chance. Only 16 of the 389 selected pairs over the 40 cohorts have a q-value below 5% (`output/multiple_testing_by_cohort.csv`). Section 9.8 discusses what this means for the results.
 
 ## 7. Trading strategy and portfolio construction
 
@@ -235,7 +249,7 @@ $$
 
 Economically, the fund keeps its capital in T-bills and runs self-financing long-short books on top. $R_{p,t}$ is therefore already an **excess return**. The Sharpe ratio is simply $\overline{R_p}/\text{sd}(R_p)\cdot\sqrt{252}$, with no risk-free rate subtracted a second time. For comparison we also report the total return including the actual T-bill rate, $R_{p,t} + r_{f,t}$, instead of the flat 3% our old project assumed.
 
-One subtlety. When $\gamma \neq 1$ an open slot is not dollar-neutral: it is net long or short $\text{pos}\cdot(w_A - w_B)$ dollars. If that imbalance is financed at the risk-free rate, the exact excess return of the slot has an extra term $-\text{pos}\cdot(w_A - w_B)\, r_{f,t}$, which our locked formula (spec §6.4) leaves out. We keep the locked formula for the headline and report, as a check, the Sharpe ratio and CAGR with this financing term included. [PENDING REAL DATA: size of the difference.]
+One subtlety. When $\gamma \neq 1$ an open slot is not dollar-neutral: it is net long or short $\text{pos}\cdot(w_A - w_B)$ dollars. If that imbalance is financed at the risk-free rate, the exact excess return of the slot has an extra term $-\text{pos}\cdot(w_A - w_B)\, r_{f,t}$, which our locked formula (spec §6.4) leaves out. We keep the locked formula for the headline and report, as a check, the Sharpe ratio and CAGR with this financing term included. On our data the term is negligible. It adds 0.0004 percentage points a year to the excess return and changes the Sharpe ratio from −0.3995 to −0.3993, because positions are open only 14% of the time and T-bill rates were close to zero for much of the period.
 
 Every pair has its own book, even when two pairs share a stock. In the real fund the two positions in the shared stock would simply be netted; keeping them separate changes no returns and makes the bookkeeping impossible to corrupt.
 
@@ -250,47 +264,110 @@ Our code has four stages, each tested separately: (1) data checks and universe c
 
 ## 9. Empirical results and performance evaluation
 
-> **[PENDING REAL DATA]** — Every number below will come from `output/` after running `python main.py` on the WRDS data. We will not change any rule after seeing these results.
+Every number in this section comes from the final run of `python main.py` on the WRDS data. The tables are in `output/`, formatted by `report/results_tables.py`. We changed no rule after seeing them.
 
 ### 9.1 Headline performance (2006–2025)
 
 | Metric | Net of costs | Before costs |
 |---|---|---|
-| Excess CAGR | [PENDING] | [PENDING] |
-| Annualised volatility | [PENDING] | [PENDING] |
-| Sharpe ratio | [PENDING] | [PENDING] |
-| Maximum drawdown (peak, trough, recovery) | [PENDING] | |
-| Longest drawdown (trading days) | [PENDING] | |
-| CAGR including T-bill return | [PENDING] | |
-| SPY beta / correlation / annual alpha (t-stat) | [PENDING] | |
+| Excess CAGR | −0.59% | −0.47% |
+| Annualised volatility | 1.45% | 1.45% |
+| Sharpe ratio | −0.40 | −0.32 |
+| Maximum drawdown | −13.46% | −11.92% |
+| Drawdown peak / trough / recovery | 28 Jan 2009 / 12 Feb 2025 / not recovered | |
+| Longest drawdown | 4,258 trading days | |
+| Total excess return, 2006–2025 | −11.12% | |
+| CAGR including the T-bill return | +1.09% | |
+| Beta / correlation with SPY | −0.001 / −0.02 | |
+| Annual alpha vs SPY (t-statistic) | −0.57% (−1.74) | |
 
-*Figure 1: growth of \$1 (net, gross, and including T-bills). Figure 2: drawdown.*
+The locked strategy lost money relative to T-bills. After costs, one dollar of committed capital fell to about \$0.89 in excess-return terms over the 20 years (Figure 1). Including the T-bill return, it grew to about \$1.24 (1.09% a year), which is less than T-bills alone would have earned.
+
+The losses are small in size because most of the capital sits idle (Section 9.2): annual volatility is only 1.45%. The Sharpe ratio of −0.40 over 5,031 trading days corresponds to a t-statistic of about −1.8 for the mean daily excess return. The loss is therefore not statistically significant at the 5% level, but there is no evidence of a positive return either. As intended for a long-short strategy, market exposure is essentially zero (beta −0.001).
+
+Transaction costs are not the reason for the losses. They cost 0.12% a year, and the strategy loses 0.47% a year even before costs. The equity curve peaked in January 2009 and never recovered. Losses built up steadily from 2012 onward, with a large step in the first half of 2019 (Figure 2).
+
+![Figure 1. Growth of \$1 of committed capital: excess return before and after costs, and total return including the T-bill rate.](figures/fig1_equity_curve.png)
+
+![Figure 2. Drawdown of the after-cost excess-return equity curve.](figures/fig2_drawdown.png)
 
 ### 9.2 Trading activity
 
-Trades, trades per year, average number of selected pairs, slot utilisation, hit rate, mean and median trade return, and mean and median holding period. [PENDING]
+| Statistic | Value |
+|---|---|
+| Trades | 461 (23.1 per year) |
+| Pairs selected per cohort (average) | 9.7 of 20 slots |
+| Slot utilisation (share of slot-days with an open position) | 14.0% |
+| Hit rate (share of trades with a positive return) | 44.0% |
+| Mean / median trade return | −0.50% / −0.88% |
+| Mean / median holding period | 30.5 / 23 trading days |
+| Share of trades closed by the stop-loss | 51.2% |
+
+Two facts stand out. First, on average only 9.7 pairs qualified, so about half of the 20 slots stayed empty. The slots that were filled held a position only part of the time, so on an average day only 14% of committed capital was at work. This is why both the volatility and the losses are small. Second, more than half of all trades ended at the ±4 stop-loss.
 
 ### 9.3 Where does the P&L come from? Exit reasons
 
-Profit exits, stop-losses, end-of-period closes and delistings, each with its trade count, hit rate and summed P&L contribution. Together the four rows add up exactly to the portfolio's total P&L. [PENDING] *Figure 4.*
+| Exit reason | Trades | Share | Hit rate | Mean trade return | Mean holding days | Summed P&L (% of capital) |
+|---|---|---|---|---|---|---|
+| Profit exit ($z$ crosses 0) | 142 | 30.8% | 100.0% | +5.04% | 30.0 | +35.57% |
+| Stop-loss ($\lvert z\rvert \geq 4$) | 236 | 51.2% | 4.2% | −4.31% | 23.1 | −51.05% |
+| End of trading period | 81 | 17.6% | 61.7% | +0.83% | 52.6 | +3.71% |
+| Delisting | 2 | 0.4% | 50.0% | +2.06% | 38.5 | +0.21% |
+| **All trades** | **461** | | **44.0%** | **−0.50%** | **30.5** | **−11.57%** |
 
-This table answers a specific question: do the steady gains from converging spreads survive the losses on spreads that never converge?
+The four rows add up to −11.57% of capital. This is a simple sum, so it differs slightly from the compounded total excess return of −11.12%.
+
+So do the steady gains from converging spreads survive the losses on spreads that never converge? They do not. Convergence pays when it happens, at +5.0% per profit exit. But 236 spreads diverged to the stop-loss, against 142 that converged, and the stop-losses cost more than all profit exits earned (Figure 4). A pair whose spread keeps drifting away instead of reverting behaves exactly like a pair that was never cointegrated (Section 9.8).
+
+![Figure 4. Summed P&L contribution of each exit reason, as a share of initial capital.](figures/fig4_exit_reasons.png)
 
 ### 9.4 Diversification across the 20 slots
 
-Average slot Sharpe ratio, mean pairwise correlation between slots ($\bar\rho$), and predicted portfolio Sharpe $\overline{SR}\sqrt{20/(1+19\bar\rho)}$ versus the realised one. [PENDING]
+The average slot has a Sharpe ratio of −0.14, and the slots are almost uncorrelated: the mean pairwise correlation is $\bar\rho = 0.014$ (0.031 within the same cohort). Diversification therefore works as designed, but it diversifies a negative average. The formula $\overline{SR}\sqrt{20/(1+19\bar\rho)}$ predicts a portfolio Sharpe ratio of −0.56, against a realised −0.40. The formula assumes 20 slots of equal activity. In our portfolio the higher-numbered slots are rarely filled, so it overstates the number of independent bets and is only a rough guide here.
 
 ### 9.5 Delistings during open trades
 
-[PENDING: table of every trade closed by a delisting, with the CRSP delisting type and its effect on the portfolio.]
+| Cohort | Pair | Delisted stock | CRSP delisting | Entry → exit | Trade return | Portfolio P&L |
+|---|---|---|---|---|---|---|
+| 2010H1 | XTO / DVN | XTO Energy (A leg) | merger, paid in stock | 17 Mar → 28 Jun 2010 | +5.24% | +0.26% |
+| 2015H1 | MRK / AGN | Allergan (B leg) | merger, paid in cash and stock | 9 Mar → 17 Mar 2015 | −1.13% | −0.06% |
+
+Only two open trades were ended by a delisting. Both delistings were mergers for which CRSP reports a delisting return: ExxonMobil's all-stock acquisition of XTO Energy, and Actavis's acquisition of Allergan. We checked the XTO/DVN trade by hand from the raw CRSP returns and obtained the same +5.24%. All 21 delistings of universe members during a trading period were mergers. No universe member went bankrupt during a trading period: Lehman Brothers was in our universe until 2008H1 but had dropped out of the top 100 by the June 2008 ranking date.
 
 ### 9.6 Has pairs trading decayed? 2006–2015 vs 2016–2025
 
-[PENDING: sub-period table and Figure 3 (return of each of the 40 cohorts).]
+| Period | Excess CAGR | Volatility | Sharpe | Max drawdown | Trades | Hit rate | Stop rate |
+|---|---|---|---|---|---|---|---|
+| 2006–2015 | −0.53% | 1.36% | −0.38 | −7.91% | 229 | 45.9% | 48.5% |
+| 2016–2025 | −0.65% | 1.54% | −0.42 | −6.86% | 232 | 42.2% | 53.9% |
+
+We find no decay in the sense of a profitable strategy becoming unprofitable. The strategy lost at almost the same rate in both decades. The second decade is slightly worse, with more stop-losses and a lower hit rate, but the difference is small compared with the variation across cohorts. Figure 3 shows that 26 of the 40 cohorts lost money and that the losses are spread across the whole period, not concentrated in a few episodes. The two worst cohorts, 2019H1 (−3.17%) and 2012H1 (−2.27%), were both dominated by stop-losses (13 of 19 and 12 of 19 trades). This is consistent with the decline in pairs-trading profits that Do and Faff (2010) document: for this design on US mega-caps, whatever was left of the profits by 2006 is gone.
+
+![Figure 3. Excess return of each of the 40 six-month cohorts, after costs.](figures/fig3_cohort_returns.png)
 
 ### 9.7 Crises: GFC (2008–09) and COVID (2020)
 
-[PENDING: regime table.] This is our indirect answer to the assignment's question about a "shutoff signal". If the strategy loses mostly in crises, a volatility shutoff might help; if it earns its money in crises (as Do and Faff, 2010, found for turbulent markets), a shutoff would hurt. We deliberately did not build such a filter, because choosing its threshold after seeing the crisis results would be exactly the overfitting our old project suffered from.
+| Window | Days | Excess return (annualised) | Volatility | Sharpe | Max drawdown | Trades | Hit rate | Stop rate |
+|---|---|---|---|---|---|---|---|---|
+| GFC 2008–2009 | 505 | −0.72% | 1.94% | −0.36 | −3.48% | 51 | 47.1% | 47.1% |
+| COVID 2020 | 253 | +0.72% | 1.51% | +0.48 | −1.22% | 27 | 44.4% | 51.9% |
+| All other years | 4,273 | −0.65% | 1.38% | −0.47 | −11.23% | 383 | 43.6% | 51.7% |
+
+The strategy lost at about its normal rate during the financial crisis, earned a small positive return in 2020, and lost most of its money in the calmer years. The early 2009 cohort contains both some of the best trades of the whole sample (JPM/C +18.6% and JPM/BAC +15.0% at profit exits) and some of the worst (JPM/C −15.5% and SGP/LLY −14.1% at the stop-loss). Turbulent markets created both opportunity and risk, but no net gain.
+
+This is our indirect answer to the assignment's question about a "shutoff signal". The losses are not concentrated in crises, so a volatility shutoff would not have rescued the strategy. Switching off in 2008–09 and 2020 would have removed one losing and one winning episode and left the −0.65% a year earned in all other years. We deliberately did not build such a filter, because choosing its threshold after seeing these results would be exactly the overfitting our old project suffered from.
+
+### 9.8 Why does the strategy lose?
+
+The evidence points mainly to pair selection.
+
+1. **The screen finds about as many pairs as chance would.** In an average cohort 89.6 candidate pairs are tested and 9.7 qualify. If none of the pairs were cointegrated, our simulations predict that 10.7% of them, or 9.6 pairs, would qualify anyway (Section 6.5). Qualifying pairs exceed this chance level in only 20 of the 40 cohorts (Figure 5). After correcting for the two test directions and for multiple testing, only 16 of the 389 selected pairs have a Benjamini–Hochberg q-value below 5%.
+2. **The selected spreads do not mean-revert out of sample.** This is what we would expect if many selected pairs are false discoveries. More than half of all trades end at the stop-loss, and the stop-losses outweigh the profits from converging spreads (Section 9.3).
+3. **Neither costs nor market exposure explain the losses.** The strategy loses before costs as well, and its beta is essentially zero.
+
+We cannot rule out that some selected pairs are genuinely cointegrated. What the data show is that, with 12 months of data on the largest US stocks within a sub-industry, the Engle–Granger screen does not find more pairs than chance would. The exploratory analysis in Section 10 shows that demanding stronger statistical evidence does not change this picture either.
+
+![Figure 5. Pair screening per cohort: candidate pairs, pairs passing the Engle–Granger test (identical to the selected pairs in every cohort, because at most 20 ever qualify), and the number expected to pass by chance alone.](figures/fig5_selection_funnel.png)
 
 ## 10. Robustness analysis
 
@@ -298,22 +375,30 @@ We change **one** design choice at a time and keep everything else identical, in
 
 | # | Variant | Single change | Avg candidates | Avg selected | Trades | Slot use | Hit rate | Stop rate | Excess CAGR | Vol | Sharpe | MaxDD |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Headline | — | [P] | | | | | | | | | |
-| 2 | GICS industry | group by 6-digit code | [P] | | | | | | | | | |
-| 3 | GICS industry group | 4-digit code | [P] | | | | | | | | | |
-| 4 | GICS sector | 2-digit code (assignment's wording) | [P] | | | | | | | | | |
-| 5 | 24-month formation | longer estimation window | [P] | | | | | | | | | |
-| 6 | Quarterly reselection | 80 three-month cohorts | [P] | | | | | | | | | |
-| 7 | RLF distance ranking | rank qualifying pairs by SSD instead of p | [P] | | | | | | | | | |
+| 1 | Headline | — | 89.6 | 9.7 | 461 | 14.0% | 44.0% | 51.2% | −0.59% | 1.45% | −0.40 | −13.5% |
+| 2 | GICS industry | group by 6-digit code | 134.6 | 13.8 | 674 | 20.5% | 45.4% | 50.7% | −0.53% | 2.13% | −0.24 | −16.1% |
+| 3 | GICS industry group | 4-digit code | 280.9 | 19.8 | 964 | 27.9% | 44.4% | 49.9% | −0.43% | 2.63% | −0.15 | −14.4% |
+| 4 | GICS sector | 2-digit code (assignment's wording) | 624.2 | 20.0 | 1,059 | 29.2% | 44.5% | 50.0% | −0.12% | 3.39% | −0.02 | −19.0% |
+| 5 | 24-month formation | longer estimation window | 89.7 | 9.3 | 373 | 15.2% | 41.8% | 35.7% | −0.37% | 1.73% | −0.21 | −11.0% |
+| 6 | Quarterly reselection | 80 three-month cohorts | 90.1 | 9.5 | 660 | 14.3% | 42.0% | 39.7% | −0.62% | 1.58% | −0.38 | −16.3% |
+| 7 | RLF distance ranking | rank qualifying pairs by SSD instead of p | 89.6 | 9.7 | 461 | 14.0% | 44.0% | 51.2% | −0.59% | 1.45% | −0.40 | −13.5% |
 
+No variant earns a positive excess return. Sharpe ratios range from −0.40 to −0.02.
 
-*Exploratory multiple-testing sensitivity (separate from the locked table, `exploratory_multiple_testing.csv`):*
+- **Grouping level (rows 2–4).** Broader groups give more candidate pairs, fill more of the 20 slots and roughly double slot utilisation. The loss shrinks from −0.59% to −0.12% a year, but it never turns into a gain, and the maximum drawdown grows. We do not read row 4 as evidence that sector-level pairs work. It was fixed in advance as a robustness check, its Sharpe ratio is still negative, and with about 624 candidates the chance rate alone (about 67 pairs per cohort) exceeds the 20 available slots.
+- **24-month formation (row 5).** This variant has fewer stop-losses (35.7% of trades against 51.2%) and a smaller loss (−0.37% a year). A longer window may estimate the relationships a little more reliably, but the result is still negative.
+- **Quarterly reselection (row 6).** This variant trades more often with the same outcome as the headline (−0.62% a year).
+- **Distance ranking (row 7).** This row is identical to the headline by construction. Ranking only decides which pairs are traded when more than 20 qualify, and at the sub-industry level at most 20 ever qualify (exactly 20 in 2010H1 and 2015H1). We confirmed this directly: no cohort has more than 20 qualifying pairs (`output/pair_selection_diagnostics.csv`).
 
-| # | Variant | Change | Avg selected | Trades | Hit rate | Excess CAGR | Sharpe | MaxDD |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Headline | — | [P] | | | | | |
-| E1 | BH-FDR | qualify only if BH q < 5% on $2\min(p_{ij},p_{ji})$ | [P] | | | | | |
-| E2 | Stricter p | qualify only if $\min(p_{ij},p_{ji}) < 1\%$ | [P] | | | | | |
+*Exploratory multiple-testing sensitivity.* These rows are separate from the locked table (`output/exploratory_multiple_testing.csv`) and are not alternative headline results.
+
+| # | Variant | Change | Avg selected | Trades | Hit rate | Stop rate | Excess CAGR | Sharpe | MaxDD |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Headline | — | 9.7 | 461 | 44.0% | 51.2% | −0.59% | −0.40 | −13.5% |
+| E1 | BH-FDR | qualify only if BH q < 5% on $2\min(p_{ij},p_{ji})$ | 0.4 | 17 | 29.4% | 64.7% | −0.04% | −0.21 | −1.1% |
+| E2 | Stricter p | qualify only if $\min(p_{ij},p_{ji}) < 1\%$ | 2.8 | 144 | 45.1% | 50.7% | −0.12% | −0.12 | −7.5% |
+
+Demanding stronger statistical evidence mainly reduces the number of trades, and with it the size of the losses. It does not improve the quality of the trades. Under E2 the hit rate (45.1%) and the stop rate (50.7%) are almost the same as in the headline. E1 trades too rarely (17 trades in 20 years) to support any conclusion.
 
 ## 11. Limitations and assumptions
 
@@ -335,7 +420,14 @@ We list every shortcut we took deliberately (Prof. Conklin: *"write down whateve
 
 ## 12. Conclusion
 
-[PENDING REAL DATA — to be written after the results.] We will answer: (i) does the locked strategy earn a positive excess return after costs over 2006–2025; (ii) is there evidence of decay between the two decades; (iii) how did it behave in the GFC and COVID; (iv) are the conclusions robust to the grouping level, formation length, reselection frequency and ranking rule. Whatever the answer, the main contribution of the project is a transparent, bias-free backtest whose every number can be traced back to point-in-time data and a pre-committed rule.
+We set out to test whether a standard cointegration pairs strategy, fixed in advance from the literature, still earns money on the largest US companies when the backtest is free of survivorship and look-ahead bias. Our four questions have clear answers.
+
+1. **Profitability.** It does not. Over 2006–2025 the strategy earns −0.59% a year in excess of T-bills after costs and −0.47% before costs, with a Sharpe ratio of −0.40 and no market exposure. The loss is not statistically significant, but there is no sign of a positive return.
+2. **Decay.** There is nothing left to decay. The strategy loses at about the same rate in 2006–2015 (−0.53% a year) and 2016–2025 (−0.65%), and 26 of the 40 cohorts lose money.
+3. **Crises.** It lost at its normal rate during the GFC and made a small gain in 2020. The losses come mostly from calm years, so a crisis shutoff would not have helped.
+4. **Robustness.** None of the seven pre-specified variants is profitable. Pairing within broader GICS groups or using a 24-month formation window reduces the loss but does not remove it. Distance ranking changes nothing, because at most 20 pairs ever qualify.
+
+The main reason is pair selection. In 12 months of data on mega-caps within a sub-industry, the Engle–Granger screen finds about as many "cointegrated" pairs as pure chance would. More than half of the resulting trades end at the stop-loss, as spreads that were never truly linked keep drifting apart. These are disappointing results, but we believe they are honest ones. The opposite conclusion would have required changing the rules after seeing the data, which is the mistake our first attempt made. The main contribution of the project is a transparent, bias-free backtest in which every number can be traced back to point-in-time data and a rule fixed in advance.
 
 ## 13. References
 

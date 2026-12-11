@@ -123,6 +123,7 @@ def build_panel(dsf, delists):
     d["delisted_flag"] = d["dlycaldt"].eq(d["first_y"])
 
     ret = d["dlyret"].copy()
+    d["ticker"] = d.groupby("permno")["ticker"].transform(lambda s: s.ffill().bfill())
 
     # Normal days: NULL -> 0
     normal_null = ~d["delisted_flag"] & ret.isna()
@@ -154,7 +155,6 @@ def build_panel(dsf, delists):
     d["ret"] = ret.astype(float)
     # Total-return index: cumulative product of (1 + ret) within each security.
     d["tr_index"] = (1.0 + d["ret"]).groupby(d["permno"]).cumprod()
-    d["ticker"] = d.groupby("permno")["ticker"].transform(lambda s: s.ffill().bfill())
     panel = d.rename(columns={"dlycaldt": "date"})[
         ["date", "permno", "permco", "ticker", "ret", "tr_index", "delisted_flag",
          "dlyretmissflg", "dlyret"]]
@@ -288,7 +288,7 @@ REAL_DATA_BENCHMARKS = [  # (name, permno, date, expected delisting return)
 ]
 GICS_RESHUFFLES = [  # (permno, date, expected gsector) spec 4.2 check 4
     (80100, "2016-06-30", "40"), (80100, "2016-12-30", "60"),   # SPG: Real Estate split
-    (85914, "2016-06-30", "40"), (85914, "2016-12-30", "60"),   # AMT
+    (86111, "2016-06-30", "40"), (86111, "2016-12-30", "60"),   # AMT (spec 4.2 says 85914, which is BBY)
     (13407, "2018-12-31", "50"), (90319, "2018-12-31", "50"),   # META, GOOGL: Comm. Services
     (89393, "2018-12-31", "50"), (26403, "2018-12-31", "50"),   # NFLX, DIS
     (92611, "2022-12-30", "45"), (92611, "2023-06-30", "40"),   # V: payments move

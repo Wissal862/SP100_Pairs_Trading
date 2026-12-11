@@ -1,0 +1,6 @@
+,0
+n_sims,2000.0
+n_obs,252.0
+size_one_direction,0.06
+size_min_of_both_directions,0.107
+size_bonferroni_2x_min,0.0565

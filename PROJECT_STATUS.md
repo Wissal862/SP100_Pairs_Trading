@@ -17,14 +17,14 @@ All of it is research and specification. It lives in `spec.md`, `GLOSSARY.md` an
 
 | Item | Before this session | Now |
 |---|---|---|
-| WRDS download script | run by Kevin, **not committed** | not needed (we do not re-download) |
+| WRDS download script | run by Kevin, **not committed** | `download_wrds.py` (REST API, token from git-ignored `.env`) |
 | Panel and universe build (`panel_2005_2025`, `universe_40_periods`) | run by Kevin, **not committed** | `pairs/data_prep.py` (rebuilt from the raw files) |
 | 5 hard-fail data checks | documented results only | `pairs/data_prep.py::validate_data` |
 | EG screen and top-20 selection | spec only | `pairs/selection.py` |
 | Trading engine (5-step loop, 20 slots) | spec only | `pairs/backtest.py` |
 | Tear sheet (Section 7) | spec only | `pairs/evaluation.py` |
 | Robustness table (Section 7.6) | spec only | `pairs/robustness.py` |
-| Tests | none | `tests/` (unittest, 44+ tests) |
+| Tests | none | `tests/` (unittest, 46 tests) |
 | Report | none | `report/report_draft.md` |
 
 `python main.py` runs everything. See `README.md`.
@@ -35,18 +35,18 @@ WRDS files are downloaded with `python download_wrds.py` (token in the git-ignor
 
 | Needed for | Path | Status |
 |---|---|---|
-| everything | `data/raw/dsf_v2_sp500_2004_2025.parquet` | missing |
-| universe | `data/raw/dsp500list_v2.parquet` | missing |
-| universe (GICS) | `data/raw/co_hgic.parquet` | missing |
-| universe (CCM link) | `data/raw/ccmxpf_linktable.parquet` | missing |
-| delisting fallback and table | `data/raw/stkdelists.parquet` | missing |
-| beta / correlation | `data/raw/spy_2004_2025.parquet` | missing |
-| risk-free rate | `data/raw/ff_factors_daily_2004_2025.parquet` | missing |
-| reconciliation only (optional) | `data/raw/universe_40_periods.parquet`, `data/processed/panel_2005_2025.parquet` | missing |
+| everything | `data/raw/dsf_v2_sp500_2004_2025.parquet` | present (downloaded 2026-12-11) |
+| universe | `data/raw/dsp500list_v2.parquet` | present (downloaded 2026-12-11) |
+| universe (GICS) | `data/raw/co_hgic.parquet` | present (downloaded 2026-12-11) |
+| universe (CCM link) | `data/raw/ccmxpf_linktable.parquet` | present (downloaded 2026-12-11) |
+| delisting fallback and table | `data/raw/stkdelists.parquet` | present (downloaded 2026-12-11) |
+| beta / correlation | `data/raw/spy_2004_2025.parquet` | present (downloaded 2026-12-11) |
+| risk-free rate | `data/raw/ff_factors_daily_2004_2025.parquet` | present (downloaded 2026-12-11) |
+| reconciliation only (optional) | `data/raw/universe_40_periods.parquet`, `data/processed/panel_2005_2025.parquet` | not available (not needed) |
 
-Until then, `main.py` runs on **synthetic** WRDS-shaped data (`pairs/synthetic.py`). Its output goes to `output_synthetic/`, with every figure watermarked. **None of those numbers are results.**
+Without them, `main.py` runs on **synthetic** WRDS-shaped data (`pairs/synthetic.py`). Its output goes to `output_synthetic/`, with every figure watermarked. **None of those numbers are results.**
 
-The audit figures (3,973,530 raw rows, 3,778,445 cleaned rows, 996/985 securities, 236 companies, 344 delisting rows, 4 benchmark delisting returns, 12 GICS reshuffles) are still *documented* numbers. `main.py` prints and checks each of them as soon as the data is in place.
+**Update 2026-12-11:** the data was downloaded independently with `download_wrds.py` and is now in `data/raw/` (git-ignored). Every audit figure is reproduced (`VALIDATION.md` §3), all hard-fail checks pass, and the real results are in `output/` and report §9–10.
 
 ## 4. Inconsistencies and methodological concerns found
 
@@ -69,9 +69,9 @@ The audit figures (3,973,530 raw rows, 3,778,445 cleaned rows, 996/985 securitie
 
 ## 5. Remaining tasks
 
-- [ ] **P0** Get the WRDS parquet files from Kevin into `data/raw/` (and optionally `data/processed/`).
-- [ ] **P0** Run `python main.py`. All hard-fail checks must pass, and the reconciliation with Kevin's universe and panel should show 0 differences. Investigate any difference before looking at returns.
-- [ ] **P1** Paste the real tables and figures into `report/report_draft.md` §9–10 (all marked *[PENDING REAL DATA]*). Write the interpretation, without retuning anything.
-- [ ] **P1** Convert the report to Word, and fill in `ai_log/AI_USAGE.md` with our own words.
-- [ ] **P2** Review the robustness rows and the supplementary multiple-testing rows; discuss them in §10.
+- [x] **P0** WRDS data in `data/raw/` (downloaded with `download_wrds.py`; Kevin's files no longer needed).
+- [x] **P0** `python main.py` on real data: all hard-fail checks pass, audit figures reproduced.
+- [x] **P1** Real tables and figures in `report/report_draft.md` §3.5, §6.5, §7.5, §9–10, §12; Word version rebuilt.
+- [x] **P2** Robustness and exploratory multiple-testing rows reviewed and discussed in §10.
+- [ ] **P1** Both of us read the report and fill in `ai_log/AI_USAGE.md` in our own words.
 - [ ] **P3** Final formatting; the checker run (`check_submission.py`) if the final project uses it.

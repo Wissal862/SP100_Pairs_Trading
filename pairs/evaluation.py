@@ -264,7 +264,7 @@ def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark=""
     g = selection.groupby("period_id")
     x = np.arange(g.ngroups)
     ax.plot(x, g.size().to_numpy(), color=INK2, lw=1.5, marker="o", ms=3, label="Candidate pairs (same sub-industry)")
-    ax.plot(x, g["qualifies"].sum().to_numpy(), color=ORANGE, lw=2, marker="o", ms=3, label="Pass EG p < 0.05, gamma > 0")
+    ax.plot(x, g["qualifies"].sum().to_numpy(), color=ORANGE, lw=5, marker="o", ms=6, label="Pass EG p < 0.05, gamma > 0")
     ax.plot(x, g["selected"].sum().to_numpy(), color=BLUE, lw=2, marker="o", ms=3, label="Selected (max 20)")
     if null_size is not None:
         ax.plot(x, g.size().to_numpy() * null_size, color=AQUA, lw=1.5, ls="--",

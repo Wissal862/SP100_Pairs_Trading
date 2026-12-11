@@ -21,7 +21,10 @@ uv pip install --python .venv -r requirements.txt
 .venv/Scripts/python main.py                         # once data/raw/ is filled
 ```
 
+### Real-data run (same day)
+- Downloaded the WRDS tables through the REST API (`download_wrds.py`, token from the git-ignored `.env`). Counts match the audit exactly (one extra `co_hgic` row from a WRDS revision).
+- First run stopped on the GICS-reshuffle check: spec §4.2 gives Best Buy's PERMNO (85914) for American Tower. Verified all 12 PERMNOs by ticker and corrected AMT to 86111. No strategy rule changed.
+- All checks pass. Headline (locked): excess CAGR −0.59%, Sharpe −0.40, 461 trades, 51% stop-losses; no robustness variant is profitable. Results are in report §9–10 and §12.
+
 ### Next
-1. Copy Kevin's `data/raw/*.parquet` (and `data/processed/panel_2005_2025.parquet`) into place, then run `main.py`.
-2. Check `output/data_checks/` (all checks pass; reconciliation with Kevin shows 0 differences).
-3. Fill in report §9–10 from `output/`.
+1. Both of us read the report; fill in `ai_log/AI_USAGE.md`.

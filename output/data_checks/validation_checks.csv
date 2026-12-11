@@ -1,0 +1,11 @@
+check,passed,detail
+1a universe shape,True,"40 cohorts, companies/cohort 100-100"
+"1b no duplicate (date, permno)",True,0 duplicates
+"1c finite ret/tr_index, tr_index > 0",True,"0 non-finite, 0 non-positive"
+1d dense active histories,True,0 missing member-days
+2 eligibility drops,True,"ccm max 0, gics max 1, ipo max 6"
+3a all delisting rows kept,True,355 panel vs 355 raw
+3b delisting rows on trading calendar,True,0 off-calendar dates
+3c delisting benchmarks,True,Lehman Brothers -60.0000%; Anheuser-Busch +2.0706%; SVB Financial -98.9840%; Signature Bank -99.8143%
+4 GICS reshuffles,True,all 12 transitions found
+5 active-window halts and 0%-fills,True,"0 NT rows, 3 normal-day 0% fills (stock-period rows)"

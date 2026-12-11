@@ -8,3 +8,8 @@ data/
 output_synthetic/
 *.pyc
 report/results_tables_SYNTHETIC.md
+# output files that contain security-level CRSP values (licensed); regenerate with python main.py
+output/daily_returns.csv
+output/universe_by_cohort.csv
+output/robustness_screen_gsector.csv
+output/data_checks/normal_day_zero_fills_full_panel.csv
