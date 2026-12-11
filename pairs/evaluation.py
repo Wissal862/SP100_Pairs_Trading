@@ -92,6 +92,25 @@ def trade_stats(trades, exposed, n_cohorts, n_selected):
     }
 
 
+def net_exposure_financing(trades, index, rf, n_slots=20):
+    """Check on spec shortcut 9 (the headline is NOT changed by this).
+
+    With gamma != 1 an open slot is net long/short pos * (w_A - w_B) = pos * (1-gamma)/(1+gamma)
+    dollars. If that imbalance is financed at the risk-free rate, the exact excess return of the
+    slot is pos*(w_A r_A - w_B r_B) - pos*(w_A - w_B)*rf. The spec's formula (and our headline)
+    omits the last term; this returns the daily portfolio-level size of the omitted term.
+    """
+    adj = pd.Series(0.0, index=index)
+    rf_t = rf.reindex(index).fillna(0.0)
+    pos = {d: i for i, d in enumerate(index)}
+    vals = np.zeros(len(index))
+    for t in trades.itertuples():
+        net = t.direction * (1 - t.gamma) / (1 + t.gamma)
+        vals[pos[t.entry_date] + 1: pos[t.exit_date] + 1] -= net / n_slots   # exposed days (entry, exit]
+    adj[:] = vals * rf_t.to_numpy()
+    return adj
+
+
 def exit_reason_table(trades):
     rows = []
     for reason in EXIT_REASONS:
@@ -278,6 +297,12 @@ def make_tear_sheet(res, selection, cohorts, rf, spy, delists, out_dir, watermar
     head["gross_excess_cagr"] = gross["excess_cagr"]
     head["gross_sharpe"] = gross["sharpe"]
     head["annual_cost_drag"] = res["costs"].mean(axis=1).mean() * DAYS
+    if len(trades):
+        fin = net_exposure_financing(trades, R.index, rf)
+        chk = perf_stats(R + fin)
+        head["check_net_financing_ann"] = fin.mean() * DAYS
+        head["check_sharpe_incl_net_financing"] = chk["sharpe"]
+        head["check_excess_cagr_incl_net_financing"] = chk["excess_cagr"]
     headline = pd.Series(head, name="value").to_frame()
 
     exit_tab = exit_reason_table(trades)

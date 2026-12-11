@@ -31,8 +31,7 @@ All of it is research and specification. It lives in `spec.md`, `GLOSSARY.md` an
 
 ## 3. Data files
 
-**None of the WRDS files are on this machine yet.** Kevin has them; they are git-ignored (licensed).
-Copy them into these paths (exact names):
+WRDS files are downloaded with `python download_wrds.py` (token in the git-ignored `.env`), or copied from Kevin. They are git-ignored (licensed). Paths:
 
 | Needed for | Path | Status |
 |---|---|---|
@@ -52,7 +51,7 @@ The audit figures (3,973,530 raw rows, 3,778,445 cleaned rows, 996/985 securitie
 ## 4. Inconsistencies and methodological concerns found
 
 1. **No build code was committed.** The audit numbers could not be reproduced from the repo. We rewrote the build from the spec, and `main.py` compares it with Kevin's files when they are present (`output/data_checks/reconciliation_with_kevin.csv`).
-2. **Bidirectional EG screen is more anti-conservative than the notes say.** `literature-constants.md` says taking the lower of two p-values "barely matters". Our simulation on independent random walks (252 days, 2,000 draws) gives a false-positive rate of **≈ 6% one direction and ≈ 10.7% for min of both directions**. With ~92 candidates per cohort, ~10 pairs are expected to "pass" by chance alone. Many of the top 20 may therefore not be truly cointegrated. **The locked baseline is not changed.** We report the expected-false-positive count per cohort (`multiple_testing_by_cohort.csv`) plus two clearly labelled supplementary rows (BH-FDR q < 5%, p < 1%) under the robustness table.
+2. **Bidirectional EG screen is more anti-conservative than the notes say.** *(Verified 2026-12-11 with three nulls: independent random walks, random walks with drift, and correlated shocks with ρ = 0.6; 2,000 draws each, s.e. ≈ 0.7 pts. One direction: 6–7%; min of both: 10–11%; Bonferroni 2·min: 5–6%. The FDR diagnostic and the exploratory row E1 therefore use BH on p_pair = min(1, 2·min(p_ij, p_ji)). Exploratory rows are saved in `exploratory_multiple_testing.csv`, separate from the locked `robustness_table.csv`.)* `literature-constants.md` says taking the lower of two p-values "barely matters". Our simulation on independent random walks (252 days, 2,000 draws) gives a false-positive rate of **≈ 6% one direction and ≈ 10.7% for min of both directions**. With ~92 candidates per cohort, ~10 pairs are expected to "pass" by chance alone. Many of the top 20 may therefore not be truly cointegrated. **The locked baseline is not changed.** We report the expected-false-positive count per cohort (`multiple_testing_by_cohort.csv`) plus two clearly labelled supplementary rows (BH-FDR q < 5%, p < 1%) under the robustness table.
 3. **Superseded statements in older notes.** These are not errors in `spec.md`, but readers should not quote them:
    - Ticket 12 says "only 1 mid-window normal-day missing return (REGN)"; ticket 11 and the spec say 3 stock-period rows (ABBV + REGN twice).
    - The audit says open 2008H1 LEH trades "could still carry into Sep 2008"; under the locked self-contained cohorts they cannot (spec 7.4).
@@ -62,7 +61,9 @@ The audit figures (3,973,530 raw rows, 3,778,445 cleaned rows, 996/985 securitie
 6. **Choices that differ from the professor's meeting and our early layout doc.** The early plan was annual universe updates, quarterly hedge-ratio updates and a rolling 90-day σ. The spec instead uses semi-annual cohorts and a formation-frozen σ (GGR/RLF). Prof. Conklin said "just pick a method", so this is defensible, but the report explains it. Quarterly reselection is robustness row 6.
 7. **Assignment questions out of scope.** These are a "shutoff signal" and NLP on news. They are not implemented (spec 1.3). We answer the shutoff question indirectly with the GFC/COVID regime table and say so explicitly.
 8. **Citations not read in full** (from `literature-constants.md`): Do & Faff (2010, 2012), Caldeira & Moura (2013) and Dunis et al. (2010) are known only via Krauss (2017) or abstracts. Vidyamurthy (2004) is cited from memory. The report marks these and must not over-claim.
-9. **Two implementation simplifications** (documented in `pairs/data_prep.py`; neither changes any result):
+9. **Cash accounting (spec §6.4 vs shortcut 9).** For γ ≠ 1 an open slot is net long or short `pos·(w_A − w_B)` dollars. Financing that at rf (shortcut 9) implies an extra excess-return term `−pos·(w_A − w_B)·rf`, which the locked §6.4 formula omits. The headline keeps the locked formula; `headline_metrics.csv` reports `check_*_incl_net_financing` to show the size of the omission.
+10. **Reference checks (2026-12-11).** Confirmed against abstracts or publisher pages: Do & Faff 2010 (FAJ 66(4)), Do & Faff 2012 (JFR 35(2)), RLF 2016 (QF 16(10)), MacKinnon 2010 (QED WP 1227), Schwarz, Walter & Weiss (JFQA 2026). The authors are *P.* Schwarz, *D.* Walter and P. Weiss; `spec.md` §9 wrongly gives C. and E. Shumway's −30% comes via Schwarz et al. (the 1997 full text is paywalled). Vidyamurthy's log-price formulation is known only from secondary sources. Caldeira & Moura 2013 and Dunis et al. 2010 exist but are not needed in the report, so we dropped them.
+11. **Two implementation simplifications** (documented in `pairs/data_prep.py`; neither changes any result):
    - The panel starts in 2004 rather than 2005. The log-spread intercept absorbs the index base, so γ, σ and z are unchanged.
    - Daily GICS columns are not joined onto the panel, because pairing uses GICS frozen on the rank date.
 

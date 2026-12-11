@@ -49,6 +49,7 @@ Environment: Python 3.13, pandas 3.0.6, numpy 2.5.3, statsmodels 0.15.0. **Statu
 | **Survivorship** | same | company delists during the trading period | included | pass |
 | **Eligibility drop counts** | same | IPO, no CCM link | drop_ipo = 1, drop_ccm = 1 | pass |
 | **Data checks catch errors** | `test_checks_fail_on_a_lost_delisting_row`, `test_checks_fail_on_a_missing_member_day` | corrupted panel | `AssertionError` | pass |
+| **Net-exposure financing check** | `test_net_exposure_financing_by_hand` | long spread, γ = 3, rf = 2 bp/day | +0.5 · 0.0002 / 20 = **+5e-6** on exposed days only | pass |
 | **Metrics** | `test_evaluation_and_pipeline::test_sharpe_cagr_vol_by_hand`, `test_max_drawdown_dates`, `test_beta_and_rf_handling`, `test_diversification_formula` | hand series | CAGR, vol, Sharpe (no rf double-count), drawdown −28% with peak/trough/recovery dates, β = 0.5, SR_pred = SR when ρ = 1 | pass |
 | **Reproducibility** | `test_reproducible` | full pipeline twice | identical returns and selections | pass |
 | **Pipeline invariants** | `test_trades_respect_cohort_boundaries_and_lag`, `test_selected_pairs_valid`, `test_exit_reason_pnl_partition` | synthetic 2004–2008 | entry > signal > ranking date; trades inside their cohort; same sub-industry; p < 0.05, γ > 0; ≤ 20 pairs; exit-reason P&L sums to total | pass |
@@ -80,6 +81,6 @@ These have **not yet been reproduced** by our code, because the data is not on t
 ## 4. Outstanding concerns
 
 1. **Real-data run not done yet.** Everything above was validated on hand-made and synthetic data only.
-2. **Multiple testing.** The bidirectional screen's false-positive rate is about 10.7% (simulated), not 5%. This is documented, reported per cohort and tested in two supplementary rows (see `PROJECT_STATUS.md` §4).
+2. **Multiple testing.** The bidirectional screen's false-positive rate is about 10.7% (simulated), not 5%. This is documented, reported per cohort, and tested in two exploratory rows (E1 uses BH on the Bonferroni pair p-value 2·min(p_ij, p_ji)) (see `PROJECT_STATUS.md` §4).
 3. **The engine trusts the dense-data check.** A missing return during an open trade raises an error instead of guessing. The variant universes (24-month, quarterly) are not run through the full check list; a gap there would stop the run with a clear message rather than corrupt it.
 4. **Synthetic data is a test tool, not a model of the market.** Its "Sharpe ratio" says nothing about the real strategy.

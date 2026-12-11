@@ -1,11 +1,11 @@
 ---
 title: "Does Cointegration Pairs Trading Still Work on US Large Caps? A Point-in-Time Backtest, 2006–2025"
 subtitle: "Hedge Fund Strategies, NYU — Final Project (DRAFT)"
-author: "Kevin [SURNAME] and Wissal Barday"
+author: "Kevin Zhang and Wissal Barday"
 date: "December 2026"
 ---
 
-> **Draft status.** Sections 1–8 and 11 are written. Every empirical number in Sections 9–10 is marked **[PENDING REAL DATA]** and will be filled in from `output/` once `python main.py` has been run on the WRDS files. Numbers quoted in Sections 3–5 come from our data audit (December 2026); the pipeline re-checks each of them automatically on every run. *Author note: fill in Kevin's surname.*
+> **Draft status.** Sections 1–8 and 11 are written. Every empirical number in Sections 9–10 is marked **[PENDING REAL DATA]** and will be filled in from `output/` once `python main.py` has been run on the WRDS files. Numbers quoted in Sections 3–5 come from our data audit (December 2026); the pipeline re-checks each of them automatically on every run.
 
 ## 1. Introduction and research objective
 
@@ -25,11 +25,11 @@ Our first attempt at this project failed on all three counts (Section 5.3). That
 
 **Distance and cointegration pairs trading.** Gatev, Goetzmann and Rouwenhorst (2006, "GGR") match stocks by the sum of squared deviations (SSD) between their normalised price paths over a 12-month *formation period*. They then trade the closest 20 pairs over the next 6 months, opening a position when the spread exceeds two historical standard deviations and closing it when prices cross. The cointegration approach (Vidyamurthy, 2004) replaces the distance measure with a statistical test: two non-stationary price series are *cointegrated* if some linear combination of them is stationary, i.e. mean-reverting (Engle and Granger, 1987). Rad, Low and Faff (2016, "RLF") compare distance, cointegration and copula methods on US data from 1962 to 2014 using the same 12-month/6-month design, and report that the cointegration method performs about as well as the distance method. Krauss (2017) surveys this literature.
 
-**Decay of profits.** Do and Faff (2010) report that the profitability of the simple distance strategy declined after 2002. They attribute this to market efficiency and arbitrage activity, and also find that the strategy does better in turbulent markets. Do and Faff (2012) show that realistic trading costs eat most of the remaining profit, and that restricting pairs to the same industry helps. This motivates our question of whether the strategy still works and our split of the sample into 2006–2015 and 2016–2025.
+**Decay of profits.** Do and Faff (2010) extend GGR's sample to June 2009 and confirm that the profits of the simple distance strategy declined. Their attribution suggests that greater market efficiency explains only part of the drop; rising arbitrage risk accounts for up to 70% of it. They also find that the strategy did particularly well in prolonged turbulence, namely the 2000–02 bear market and the 2007–09 financial crisis. Do and Faff (2012) show that after commissions, market impact and short-selling fees, pairs trading remains profitable but at much more modest levels. RLF report that trading opportunities for the distance and cointegration methods fell considerably after 2009. Together these motivate our question of whether the strategy still works, our split of the sample into 2006–2015 and 2016–2025, and our separate look at the GFC and COVID.
 
-**Execution and data.** GGR show that waiting one day between the signal and the trade lowers returns, because part of the apparent profit is bid-ask bounce. We adopt this one-day wait. On the data side, Shumway (1997) shows that ignoring delisting returns biases results, and proposes a −30% default for missing performance-related delisting returns. Schwarz, Walter and Weiss (2026) document how the new CRSP "CIZ" format stores delisting returns, which we rely on in Section 3.4.
+**Execution and data.** GGR show that waiting one day between the signal and the trade lowers returns, because part of the apparent profit is bid-ask bounce. We adopt this one-day wait. On the data side, Shumway (1997) shows that ignoring delisting returns biases results, and the −30% default for missing performance-related delisting returns is usually attributed to him (we take this convention from Schwarz, Walter and Weiss, 2026, as the full 1997 text is paywalled). Schwarz, Walter and Weiss (2026) compare CRSP's legacy and new ("CIZ") formats, including how delisting returns are recorded, which we rely on in Section 3.4.
 
-*Citation note:* we read GGR (working-paper version), RLF and the CRSP documentation in full. Do and Faff (2010, 2012), Caldeira and Moura (2013) and Dunis et al. (2010) are cited only for points we confirmed in their abstracts or in Krauss (2017). [TODO before submission: final check of every reference against the original source.]
+*Citation note:* we read GGR (working-paper version), RLF and the CRSP documentation in full. Do and Faff (2010, 2012) and Shumway (1997) are cited only for statements we confirmed in their published abstracts. Vidyamurthy (2004) is cited for the log-price cointegration framework as described in secondary sources (we did not have access to the book).
 
 ## 3. Data collection and preparation
 
@@ -176,9 +176,9 @@ We rank qualifying pairs by p-value and keep at most 20 (GGR and RLF also trade 
 
 ### 6.5 Multiple testing: an honest caveat
 
-In a median cohort we run about 92 tests, so some pairs will pass at 5% purely by chance. Testing both directions and keeping the better p-value makes this worse. We measured this with a simulation on *independent* random walks (252 days, 2,000 draws): the one-direction test rejects about 6% of the time, but "the better of two directions" rejects about **10.7%** of the time, roughly double the nominal 5%. Across ~92 candidates, that means about 10 pairs per cohort can pass with no true relationship at all. Some of our 20 selected pairs are therefore likely to be false discoveries. This is a common weakness of cointegration pair screens rather than a bug in ours.
+In a median cohort we run about 92 tests, so some pairs will pass at 5% purely by chance. Testing both directions and keeping the better p-value makes this worse. We measured this with simulations of pairs that are *not* cointegrated (252 days, 2,000 draws each): independent random walks, random walks with a realistic drift (about 10% a year), and random walks with correlated shocks (correlation 0.6, as for two stocks in the same industry). In all three cases the one-direction test rejects 6–7% of the time, but "the better of two directions" rejects **10–11%** of the time (Monte Carlo standard error about 0.7 points), roughly double the nominal 5%. Across ~92 candidates, that means about 10 pairs per cohort can pass with no true relationship at all. Some of our 20 selected pairs are therefore likely to be false discoveries. This is a common weakness of cointegration pair screens rather than a bug in ours.
 
-We did not change the locked method after finding this. Instead we report, for each cohort, the number of qualifying pairs against the number expected by chance, and the Benjamini–Hochberg (1995) false-discovery-rate q-value of every selected pair. We also run two supplementary variants: keeping only pairs with q < 5%, and requiring p < 1%. These are labelled clearly as sensitivity checks, not as alternative headline results. [PENDING REAL DATA: multiple-testing table.]
+We did not change the locked method after finding this. Instead we report, for each cohort, the number of qualifying pairs against the number expected by chance. Because the smaller of two p-values is not itself a valid p-value, any false-discovery correction must first correct for the two directions. We use the Bonferroni pair p-value $p_{\text{pair}} = \min(1,\ 2\min(p_{ij}, p_{ji}))$, which the same simulations show brings the false-positive rate back to 5–6%. We then apply the Benjamini–Hochberg (1995) procedure within each cohort. We report the resulting q-value of every pair and run two **exploratory** variants that keep the headline screen but demand stronger evidence: (E1) only pairs with q < 5%, and (E2) only pairs with $\min(p_{ij},p_{ji}) < 1\%$. They are saved separately from the locked robustness table and are not alternative headline results. [PENDING REAL DATA: multiple-testing table.]
 
 ## 7. Trading strategy and portfolio construction
 
@@ -234,6 +234,8 @@ R_{p,t} = \frac{1}{20}\sum_{k=1}^{20} r_{k,t}.
 $$
 
 Economically, the fund keeps its capital in T-bills and runs self-financing long-short books on top. $R_{p,t}$ is therefore already an **excess return**. The Sharpe ratio is simply $\overline{R_p}/\text{sd}(R_p)\cdot\sqrt{252}$, with no risk-free rate subtracted a second time. For comparison we also report the total return including the actual T-bill rate, $R_{p,t} + r_{f,t}$, instead of the flat 3% our old project assumed.
+
+One subtlety. When $\gamma \neq 1$ an open slot is not dollar-neutral: it is net long or short $\text{pos}\cdot(w_A - w_B)$ dollars. If that imbalance is financed at the risk-free rate, the exact excess return of the slot has an extra term $-\text{pos}\cdot(w_A - w_B)\, r_{f,t}$, which our locked formula (spec §6.4) leaves out. We keep the locked formula for the headline and report, as a check, the Sharpe ratio and CAGR with this financing term included. [PENDING REAL DATA: size of the difference.]
 
 Every pair has its own book, even when two pairs share a stock. In the real fund the two positions in the shared stock would simply be netted; keeping them separate changes no returns and makes the bookkeeping impossible to corrupt.
 
@@ -303,8 +305,15 @@ We change **one** design choice at a time and keep everything else identical, in
 | 5 | 24-month formation | longer estimation window | [P] | | | | | | | | | |
 | 6 | Quarterly reselection | 80 three-month cohorts | [P] | | | | | | | | | |
 | 7 | RLF distance ranking | rank qualifying pairs by SSD instead of p | [P] | | | | | | | | | |
-| S1 | *Supplementary:* FDR filter | only pairs with BH q < 5% | [P] | | | | | | | | | |
-| S2 | *Supplementary:* stricter p | p < 1% | [P] | | | | | | | | | |
+
+
+*Exploratory multiple-testing sensitivity (separate from the locked table, `exploratory_multiple_testing.csv`):*
+
+| # | Variant | Change | Avg selected | Trades | Hit rate | Excess CAGR | Sharpe | MaxDD |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Headline | — | [P] | | | | | |
+| E1 | BH-FDR | qualify only if BH q < 5% on $2\min(p_{ij},p_{ji})$ | [P] | | | | | |
+| E2 | Stricter p | qualify only if $\min(p_{ij},p_{ji}) < 1\%$ | [P] | | | | | |
 
 ## 11. Limitations and assumptions
 
@@ -318,7 +327,7 @@ We list every shortcut we took deliberately (Prof. Conklin: *"write down whateve
 6. **On delisting, both legs close the same day.** We do not follow a stock into its acquirer.
 7. **Constant leg weights** within a trade. The daily rebalancing this implies is assumed free.
 8. **Costs**: a flat 5 bp per leg per trade, no market impact, and no short-borrow fee. Mega-caps are usually cheap to borrow, but our costs are still a simplification, and Do and Faff (2012) show costs matter a lot for this strategy.
-9. **Net dollar exposure** when $\gamma \neq 1$ is financed at the risk-free rate with no spread.
+9. **Net dollar exposure** when $\gamma \neq 1$: the locked return formula ignores the financing of the net long/short dollar amount; we report the size of this omission as a check (Section 7.5).
 10. **One cohort chain** instead of GGR's six overlapping portfolios.
 11. **Multiple testing** (Section 6.5): the screen lets through more false pairs than its 5% label suggests.
 12. **Licensed data.** The submission cannot include the WRDS files, so our results can only be reproduced with WRDS access.
@@ -331,16 +340,15 @@ We list every shortcut we took deliberately (Prof. Conklin: *"write down whateve
 ## 13. References
 
 - Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B*, 57(1), 289–300.
-- Caldeira, J. F. and Moura, G. V. (2013). Selection of a portfolio of pairs based on cointegration: a statistical arbitrage strategy. *Brazilian Review of Finance*, 11(1), 49–80. *(via Krauss, 2017)*
 - CRSP / Morningstar (2026). *CRSP US Stock Databases: Metadata Guide for Flat File Format 2.0 (CIZ)* and *Calculations and Index Methodologies Guide*.
-- Do, B. and Faff, R. (2010). Does simple pairs trading still work? *Financial Analysts Journal*, 66(4), 83–95.
-- Do, B. and Faff, R. (2012). Are pairs trading profits robust to trading costs? *Journal of Financial Research*, 35(2), 261–287.
+- Do, B. and Faff, R. (2010). Does simple pairs trading still work? *Financial Analysts Journal*, 66(4), 83–95. doi:10.2469/faj.v66.n4.1
+- Do, B. and Faff, R. (2012). Are pairs trading profits robust to trading costs? *Journal of Financial Research*, 35(2), 261–287. doi:10.1111/j.1475-6803.2012.01317.x
 - Engle, R. F. and Granger, C. W. J. (1987). Co-integration and error correction: representation, estimation, and testing. *Econometrica*, 55(2), 251–276.
 - Gatev, E., Goetzmann, W. N. and Rouwenhorst, K. G. (2006). Pairs trading: performance of a relative-value arbitrage rule. *Review of Financial Studies*, 19(3), 797–827.
 - Krauss, C. (2017). Statistical arbitrage pairs trading strategies: review and outlook. *Journal of Economic Surveys*, 31(2), 513–545.
 - MacKinnon, J. G. (2010). Critical values for cointegration tests. Queen's Economics Department Working Paper No. 1227.
-- Rad, H., Low, R. K. Y. and Faff, R. (2016). The profitability of pairs trading strategies: distance, cointegration and copula methods. *Quantitative Finance*, 16(10), 1541–1558.
-- Schwarz, C., Walter, E. and Weiss, P. (2026). Rewriting CRSP's history. *Journal of Financial and Quantitative Analysis*, forthcoming.
+- Rad, H., Low, R. K. Y. and Faff, R. (2016). The profitability of pairs trading strategies: distance, cointegration and copula methods. *Quantitative Finance*, 16(10), 1541–1558. doi:10.1080/14697688.2016.1164337
+- Schwarz, P., Walter, D. and Weiss, P. (2026). Rewriting CRSP's history. *Journal of Financial and Quantitative Analysis*, forthcoming.
 - Shumway, T. (1997). The delisting bias in CRSP data. *Journal of Finance*, 52(1), 327–340.
 - Vidyamurthy, G. (2004). *Pairs Trading: Quantitative Methods and Analysis*. Wiley.
 

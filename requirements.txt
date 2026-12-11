@@ -7,3 +7,4 @@ statsmodels==0.15.0
 matplotlib==3.11.2
 tabulate==0.10.0
 pyarrow==21.0.0
+python-dotenv==1.2.4      # only for download_wrds.py (reads the WRDS token from .env)

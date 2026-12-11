@@ -36,6 +36,14 @@ class TestMetrics(unittest.TestCase):
         self.assertAlmostEqual(st["alpha_ann"], 0.0, places=10)
         self.assertAlmostEqual(st["total_cagr_with_rf"], (1 + R + rf).prod() ** (252 / 300) - 1)
 
+    def test_net_exposure_financing_by_hand(self):
+        # long spread, gamma = 3: w_A - w_B = 0.25 - 0.75 = -0.5 (net SHORT $0.50), so the slot earns
+        # +0.5 * rf on its net short cash, i.e. +0.5 * 0.0002 / 20 = +5e-6 per exposed day (days 3, 4)
+        idx = pd.bdate_range("2020-01-01", periods=6)
+        tr = pd.DataFrame([{"direction": 1, "gamma": 3.0, "entry_date": idx[2], "exit_date": idx[4]}])
+        adj = ev.net_exposure_financing(tr, idx, pd.Series(0.0002, index=idx))
+        np.testing.assert_allclose(adj.to_numpy(), [0, 0, 0, 5e-6, 5e-6, 0])
+
     def test_diversification_formula(self):
         idx = pd.bdate_range("2020-01-01", periods=200)
         x = np.random.default_rng(1).normal(0.001, 0.01, 200)

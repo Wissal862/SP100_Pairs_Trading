@@ -39,18 +39,23 @@ def load_raw(raw_dir):
     return clean_raw(raw)
 
 
+def as_int(s):
+    """IDs can arrive from the JSON API as ints, floats or strings ("10001.0")."""
+    return pd.to_numeric(s).astype("int64")
+
+
 def clean_raw(raw):
     """Dtype casting shared by the real loader and the synthetic generator."""
     out = {}
     sp = raw["sp500"].copy()
-    sp["permno"] = sp["permno"].astype("int64")
+    sp["permno"] = as_int(sp["permno"])
     sp["mbrstartdt"] = pd.to_datetime(sp["mbrstartdt"])
     sp["mbrenddt"] = pd.to_datetime(sp["mbrenddt"]).fillna(FAR_FUTURE)
     out["sp500"] = sp[["permno", "mbrstartdt", "mbrenddt"]]
 
     d = raw["dsf"].copy()
-    d["permno"] = d["permno"].astype("int64")
-    d["permco"] = d["permco"].astype("int64")
+    d["permno"] = as_int(d["permno"])
+    d["permco"] = as_int(d["permco"])
     d["dlycaldt"] = pd.to_datetime(d["dlycaldt"])
     for col in ["dlyprc", "dlyret", "dlycap"]:
         d[col] = pd.to_numeric(d[col], errors="coerce")
@@ -64,8 +69,8 @@ def clean_raw(raw):
     c = raw["ccm"].copy()
     c = c[c["linktype"].isin(["LU", "LC", "LS"]) & c["linkprim"].isin(["P", "C", "J"])]
     c = c[pd.to_numeric(c["usedflag"], errors="coerce") == 1]
-    c = c[c["lpermno"].notna()].copy()
-    c["lpermno"] = c["lpermno"].astype("int64")
+    c = c[pd.to_numeric(c["lpermno"], errors="coerce").notna()].copy()
+    c["lpermno"] = as_int(c["lpermno"])
     c["gvkey"] = c["gvkey"].astype(str)
     c["linkdt"] = pd.to_datetime(c["linkdt"])
     c["linkenddt"] = pd.to_datetime(c["linkenddt"]).fillna(FAR_FUTURE)
@@ -82,7 +87,7 @@ def clean_raw(raw):
     out["hgic"] = h[["gvkey", "indfrom", "indthru", "gsector", "ggroup", "gind", "gsubind"]]
 
     dl = raw["delists"].copy()
-    dl["permno"] = dl["permno"].astype("int64")
+    dl["permno"] = as_int(dl["permno"])
     out["delists"] = dl
 
     spy = raw["spy"].copy()

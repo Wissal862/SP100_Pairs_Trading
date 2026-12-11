@@ -73,17 +73,22 @@ def run_robustness(raw, wide, calendar, cohorts, universe, headline_R, out_dir, 
     sel = selection.select_pairs(selection.restrict_to_level(broad, "gsubind"), rank_by="ssd")
     rows.append(run_one(wide, cohorts, sel, "7 RLF SSD ranking")[0])
 
-    # Supplementary multiple-testing sensitivity (NOT part of the locked 7-row table):
-    # keep the headline screen but demand stronger evidence before a pair can qualify.
+    table = pd.DataFrame(rows)
+    table.to_csv(out_dir / "robustness_table.csv", index=False)
+
+    # EXPLORATORY multiple-testing sensitivity -- not part of the locked 7-row table, saved separately.
+    # Same screen as the headline; only stronger evidence is demanded before a pair can qualify.
     base = selection.select_pairs(selection.restrict_to_level(broad, "gsubind"))
-    for name, extra in [("S1 Supplementary: BH-FDR q < 5%", base["q_bh"] < 0.05),
-                        ("S2 Supplementary: p < 1%", base["p"] < 0.01)]:
-        s = base.drop(columns=["rank", "selected", "slot", "q_bh"]).copy()
+    extra_rows = []
+    for name, extra in [("E1 Exploratory: BH-FDR q < 5% on 2*min(p_ij, p_ji)", base["q_bh"] < 0.05),
+                        ("E2 Exploratory: min(p_ij, p_ji) < 1%", base["p"] < 0.01)]:
+        s = base.drop(columns=["rank", "selected", "slot", "q_bh", "p_pair"]).copy()
         s.loc[s["reject_reason"].str.startswith("qualified"), "reject_reason"] = ""
         s["qualifies"] = s["qualifies"] & extra
         s.loc[~s["qualifies"] & (s["reject_reason"] == ""), "reject_reason"] = "stricter evidence filter"
-        rows.append(run_one(wide, cohorts, selection.select_pairs(s), name)[0])
+        extra_rows.append(run_one(wide, cohorts, selection.select_pairs(s), name)[0])
+    exploratory = pd.concat([table.iloc[[0]], pd.DataFrame(extra_rows)], ignore_index=True)
+    exploratory.to_csv(out_dir / "exploratory_multiple_testing.csv", index=False)
+    return table, exploratory
 
-    table = pd.DataFrame(rows)
-    table.to_csv(out_dir / "robustness_table.csv", index=False)
-    return table
+

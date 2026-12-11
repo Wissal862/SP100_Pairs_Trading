@@ -100,12 +100,13 @@ def run(raw, out_dir, real_data, run_robust=True):
     step("4. Engle-Granger screen and top-20 selection (formation data only)")
     screen = selection.screen_all(wide, cohorts, universe, GROUP_LEVEL, P_THRESHOLD)
     sel = selection.select_pairs(screen, N_SLOTS, "p")
-    null = selection.null_rejection_rate(n_sims=1000, n_obs=int(screen["n_obs"].median()))
+    null = selection.null_rejection_rate(n_sims=2000, n_obs=int(screen["n_obs"].median()))
     pd.Series(null).to_csv(out_dir / "eg_null_size_simulation.csv")
     mt = selection.multiple_testing_table(sel, null["size_min_of_both_directions"], N_SLOTS)
     mt.to_csv(out_dir / "multiple_testing_by_cohort.csv", index=False)
     print(f"  false-positive rate on independent random walks: one direction "
-          f"{null['size_one_direction']:.1%}, min of both directions {null['size_min_of_both_directions']:.1%}")
+          f"{null['size_one_direction']:.1%}, min of both directions {null['size_min_of_both_directions']:.1%}, "
+          f"2 x min (Bonferroni) {null['size_bonferroni_2x_min']:.1%}")
     print(f"  per cohort: candidates {mt['candidates'].median():.0f} (median), qualifying "
           f"{mt['qualifying'].median():.0f}, expected by chance {mt['expected_false_positives'].median():.1f}")
 
@@ -124,9 +125,11 @@ def run(raw, out_dir, real_data, run_robust=True):
 
     if run_robust:
         step("7. Robustness table (single-change variants)")
-        table = robustness.run_robustness(raw, wide, calendar, cohorts, universe, res["R"], out_dir,
-                                          FIRST_TRADE_YEAR, LAST_TRADE_YEAR, UNIVERSE_SIZE)
+        table, exploratory = robustness.run_robustness(raw, wide, calendar, cohorts, universe, res["R"],
+                                                       out_dir, FIRST_TRADE_YEAR, LAST_TRADE_YEAR, UNIVERSE_SIZE)
         print(table.to_string(index=False))
+        print("\n  EXPLORATORY (not part of the locked analysis):")
+        print(exploratory.to_string(index=False))
     print(f"\nDone in {time.time() - t0:.0f}s. Results in {out_dir.name}/"
           + ("" if real_data else "  (SYNTHETIC DATA - not historical results)"))
 

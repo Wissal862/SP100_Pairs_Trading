@@ -27,7 +27,7 @@ VALIDATION.md           what was tested, expected vs actual
    uv venv --python 3.13 .venv
    uv pip install --python .venv -r requirements.txt
    ```
-2. Put the WRDS files in `data/raw/` (licensed, never committed; see `PROJECT_STATUS.md` §3 for the exact names).
+2. Download the WRDS files into `data/raw/` with `.venv/Scripts/python download_wrds.py` (needs `WRDS_TOKEN=...` in a git-ignored `.env`; ~20 min, resumable). The files are licensed and never committed.
 3. Run the tests and the study:
    ```
    .venv/Scripts/python -m unittest discover -s tests -t .     # ~10 s
@@ -59,7 +59,8 @@ The study needs licensed WRDS data, so it cannot be fully self-contained as the 
 | `exit_reasons.csv`, `cohort_table.csv`, `subperiods.csv`, `regimes.csv`, `gross_vs_net.csv` | tear-sheet tables |
 | `top10_trades.csv`, `bottom10_trades.csv`, `delisting_trades.csv` | trade-level attribution |
 | `multiple_testing_by_cohort.csv`, `eg_null_size_simulation.csv` | multiple-testing diagnostics |
-| `robustness_table.csv` | 7 locked single-change variants and 2 supplementary rows |
+| `robustness_table.csv` | the 7 locked single-change variants |
+| `exploratory_multiple_testing.csv` | EXPLORATORY: headline vs. stricter evidence filters (BH-FDR, p < 1%) |
 | `fig1..fig5_*.png` | equity curve, drawdown, cohort returns, exit reasons, selection funnel |
 | `data_checks/` | validation results, logged fills, eligibility drops, reconciliation with Kevin's files |
 

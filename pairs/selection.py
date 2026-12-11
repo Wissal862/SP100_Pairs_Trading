@@ -94,14 +94,16 @@ def null_rejection_rate(n_sims=1000, n_obs=252, p_threshold=0.05, seed=0):
     cointegration between two INDEPENDENT random walks? This is the true false-positive
     rate of the bidirectional screen, which is above the nominal 5%."""
     rng = np.random.default_rng(seed)
-    one_way = both = 0
+    one_way = both = corrected = 0
     for _ in range(n_sims):
         x, y = np.cumsum(rng.normal(0, 0.01, (2, n_obs)), axis=1)
         p1, p2 = eg_pvalue(x, y), eg_pvalue(y, x)
         one_way += p1 < p_threshold
         both += min(p1, p2) < p_threshold
+        corrected += min(1.0, 2 * min(p1, p2)) < p_threshold
     return {"n_sims": n_sims, "n_obs": n_obs, "size_one_direction": one_way / n_sims,
-            "size_min_of_both_directions": both / n_sims}
+            "size_min_of_both_directions": both / n_sims,
+            "size_bonferroni_2x_min": corrected / n_sims}
 
 
 def multiple_testing_table(sel, null_size, n_slots=20):
@@ -122,12 +124,15 @@ def select_pairs(screen, n_slots=20, rank_by="p"):
     rank_by='p'  : ascending EG p-value (headline)
     rank_by='ssd': ascending sum of squared deviations (RLF 2016 robustness variant)
     Ties are broken by (min permno, max permno). Adds columns rank / slot / selected and a
-    Benjamini-Hochberg q-value (diagnostic only, never used to select).
+    Benjamini-Hochberg q-value on p_pair = min(1, 2p) (diagnostic only, never used to select).
     """
     s = screen.copy()
     s["pmin"] = s[["permno_A", "permno_B"]].min(axis=1)
     s["pmax"] = s[["permno_A", "permno_B"]].max(axis=1)
-    s["q_bh"] = s.groupby("period_id")["p"].transform(lambda p: multipletests(p, method="fdr_bh")[1])
+    # min(p_ij, p_ji) is not a valid p-value (picking the better direction doubles the false-positive
+    # rate), so the FDR diagnostic uses the Bonferroni-corrected pair p-value 2 * min(p_ij, p_ji).
+    s["p_pair"] = (2 * s["p"]).clip(upper=1.0)
+    s["q_bh"] = s.groupby("period_id")["p_pair"].transform(lambda p: multipletests(p, method="fdr_bh")[1])
     s["rank"] = np.nan
     q = s[s["qualifies"]].sort_values(["period_id", rank_by, "pmin", "pmax"])
     q_rank = q.groupby("period_id").cumcount() + 1
