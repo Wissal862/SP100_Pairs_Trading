@@ -31,11 +31,18 @@ VALIDATION.md           what was tested, expected vs actual
 3. Run the tests and the study:
    ```
    .venv/Scripts/python -m unittest discover -s tests -t .     # ~10 s
-   .venv/Scripts/python main.py                                # real data -> output/  (~15 min incl. robustness)
+   .venv/Scripts/python main.py                                # real data -> output/  (~20 min incl. robustness)
    .venv/Scripts/python main.py --skip-robustness              # headline only (~3 min)
    .venv/Scripts/python main.py --synthetic                    # SYNTHETIC demo -> output_synthetic/
    ```
    (On macOS/Linux use `.venv/bin/python`.)
+
+4. Report: generate the result tables from `output/`, then build the Word version (pandoc is fetched in a throwaway environment; it is not a project dependency):
+   ```
+   .venv/Scripts/python report/results_tables.py          # -> report/results_tables.md
+   .venv/Scripts/python report/make_diagrams.py           # -> report/figures/
+   cd report && uv run --no-project --with pypandoc_binary python -c "import pypandoc; pypandoc.convert_file('report_draft.md','docx',outputfile='report_draft.docx',extra_args=['--resource-path=.'])"
+   ```
 
 If `data/raw/` is missing, `main.py` lists the missing files and runs the synthetic demo instead. Synthetic outputs are watermarked and are **not** historical results.
 

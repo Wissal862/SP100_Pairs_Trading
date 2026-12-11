@@ -186,6 +186,7 @@ def _style(ax, title, ylabel, watermark):
     ax.set_ylabel(ylabel, color=INK2)
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     ax.tick_params(colors=INK2)
+    ax.set_axisbelow(True)
     for s in ["top", "right"]:
         ax.spines[s].set_visible(False)
     for s in ["left", "bottom"]:
@@ -195,7 +196,7 @@ def _style(ax, title, ylabel, watermark):
                 fontsize=22, color="#cc0000", alpha=0.25, rotation=20)
 
 
-def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark=""):
+def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark="", null_size=None):
     R, Rg = res["R"], res["R_gross"]
     rf_t = rf.reindex(R.index).fillna(0.0)
     figs = {}
@@ -228,13 +229,15 @@ def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark=""
     figs["fig3_cohort_returns.png"] = fig
 
     fig, ax = plt.subplots(figsize=(6, 2.8))
-    e = exit_tab.set_index("exit_reason")["sum_pnl_port"]
-    ax.barh(e.index[::-1], e.to_numpy()[::-1], color=[BLUE if x >= 0 else ORANGE for x in e.to_numpy()[::-1]])
+    e = exit_tab.iloc[::-1]
+    vals = e["sum_pnl_port"].to_numpy()
+    labels = [f"{r} ({n} trades)" for r, n in zip(e["exit_reason"], e["trades"])]
+    ax.barh(labels, vals, color=[BLUE if x >= 0 else ORANGE for x in vals], height=0.6)
     ax.axvline(0, color=INK2, lw=0.8)
-    for i, (n, x) in enumerate(zip(exit_tab["trades"][::-1], e.to_numpy()[::-1])):
-        ax.text(x, i, f"  {n} trades  ", va="center", ha="left" if x >= 0 else "right", fontsize=8, color=INK)
+    ax.set_axisbelow(True)
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    _style(ax, "Summed P&L contribution by exit reason", "", watermark)
+    _style(ax, "Summed P&L contribution by exit reason (share of initial capital)", "", watermark)
+    ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID)
     figs["fig4_exit_reasons.png"] = fig
 
@@ -244,6 +247,9 @@ def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark=""
     ax.plot(x, g.size().to_numpy(), color=INK2, lw=1.5, marker="o", ms=3, label="Candidate pairs (same sub-industry)")
     ax.plot(x, g["qualifies"].sum().to_numpy(), color=ORANGE, lw=2, marker="o", ms=3, label="Pass EG p < 0.05, gamma > 0")
     ax.plot(x, g["selected"].sum().to_numpy(), color=BLUE, lw=2, marker="o", ms=3, label="Selected (max 20)")
+    if null_size is not None:
+        ax.plot(x, g.size().to_numpy() * null_size, color=AQUA, lw=1.5, ls="--",
+                label=f"Expected to pass by chance ({null_size:.1%} of candidates)")
     ax.set_xticks(x[::2])
     ax.set_xticklabels(list(g.groups)[::2], rotation=90, fontsize=8)
     ax.legend(frameon=False, fontsize=8)
@@ -259,7 +265,7 @@ def save_figures(res, rf, cohort_tab, exit_tab, selection, out_dir, watermark=""
 # ---------------------------------------------------------------------------
 # Everything at once
 # ---------------------------------------------------------------------------
-def make_tear_sheet(res, selection, cohorts, rf, spy, delists, out_dir, watermark=""):
+def make_tear_sheet(res, selection, cohorts, rf, spy, delists, out_dir, watermark="", null_size=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     R, trades, exposed = res["R"], res["trades"], res["exposed"]
     sel = selection[selection["selected"]]
@@ -301,5 +307,5 @@ def make_tear_sheet(res, selection, cohorts, rf, spy, delists, out_dir, watermar
     for name, df in tables.items():
         df.to_csv(out_dir / name, index=name in {"headline_metrics.csv", "daily_returns.csv",
                                                  "daily_slot_returns.csv", "slot_sharpes.csv"})
-    figs = save_figures(res, rf, coh, exit_tab, selection, out_dir, watermark)
+    figs = save_figures(res, rf, coh, exit_tab, selection, out_dir, watermark, null_size)
     return headline, tables, figs

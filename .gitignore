@@ -7,3 +7,4 @@ data/
 .venv/
 output_synthetic/
 *.pyc
+report/results_tables_SYNTHETIC.md

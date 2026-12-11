@@ -119,7 +119,7 @@ def run(raw, out_dir, real_data, run_robust=True):
 
     step("6. Tear sheet")
     headline, _, figs = evaluation.make_tear_sheet(res, sel, cohorts, raw["rf"], raw["spy"], raw["delists"],
-                                                   out_dir, watermark)
+                                                   out_dir, watermark, null["size_min_of_both_directions"])
     print(headline.to_string())
 
     if run_robust:
