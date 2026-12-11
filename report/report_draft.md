@@ -21,7 +21,7 @@ In practice this means three things:
 
 Our first attempt at this project failed on all three counts (Section 5.3). That failure shaped most of the design choices described below.
 
-**Main finding.** Built this way, the strategy does not work. Over 2006–2025 it earns −0.59% a year in excess of T-bills after costs (Sharpe ratio −0.40), and it loses in both decades. The main reason is pair selection. On average about as many pairs pass the cointegration test as we would expect by pure chance, and more than half of all trades end at the stop-loss because the spread keeps diverging. None of our seven pre-specified robustness variants has a positive excess return (Sections 9–10).
+**Main finding.** Built this way, the strategy does not work. Over 2006–2025 it earns −0.59% a year in excess of T-bills after costs (Sharpe ratio −0.40), and it loses in both decades. The main reason is pair selection. On average about as many pairs pass the cointegration test as we would expect by pure chance, and more than half of all trades end at the stop-loss because the spread keeps diverging. None of our seven pre-specified robustness variants has a positive excess return. Neither do the further exploratory experiments, run after the baseline, that follow Prof. Conklin's suggestions on volatility estimation, entry thresholds and size alignment (Sections 9–10).
 
 ## 2. Literature review
 
@@ -361,15 +361,19 @@ This is our indirect answer to the assignment's question about a "shutoff signal
 
 The evidence points mainly to pair selection.
 
-1. **The screen finds about as many pairs as chance would.** In an average cohort 89.6 candidate pairs are tested and 9.7 qualify. If none of the pairs were cointegrated, our simulations predict that 10.7% of them, or 9.6 pairs, would qualify anyway (Section 6.5). Qualifying pairs exceed this chance level in only 20 of the 40 cohorts (Figure 5). After correcting for the two test directions and for multiple testing, only 16 of the 389 selected pairs have a Benjamini–Hochberg q-value below 5%.
+1. **The screen finds about as many pairs as chance would.** In an average cohort 89.6 candidate pairs are tested and 9.7 qualify. If none of the pairs were cointegrated, our simulations predict that 10.7% of them, or 9.6 pairs, would qualify anyway (Section 6.5). Qualifying pairs exceed this chance level in only 20 of the 40 cohorts (Figure 5). This is an *expected* number of false discoveries under the simulated null. It does not tell us which of the selected pairs are actually false, or exactly how many; it says only that the number of passes is about what pure chance would produce. After correcting for the two test directions and for multiple testing, only 16 of the 389 selected pairs have a Benjamini–Hochberg q-value below 5%.
 2. **The selected spreads do not mean-revert out of sample.** This is what we would expect if many selected pairs are false discoveries. More than half of all trades end at the stop-loss, and the stop-losses outweigh the profits from converging spreads (Section 9.3).
 3. **Neither costs nor market exposure explain the losses.** The strategy loses before costs as well, and its beta is essentially zero.
 
-We cannot rule out that some selected pairs are genuinely cointegrated. What the data show is that, with 12 months of data on the largest US stocks within a sub-industry, the Engle–Granger screen does not find more pairs than chance would. The exploratory analysis in Section 10 shows that demanding stronger statistical evidence does not change this picture either.
+We cannot rule out that some selected pairs are genuinely cointegrated. What the data show is that, with 12 months of data on the largest US stocks within a sub-industry, the Engle–Granger screen does not find more pairs than chance would. The exploratory analyses in Sections 10.2 and 10.3 show that neither demanding stronger statistical evidence nor the alternatives suggested by Prof. Conklin changes this picture.
 
 ![Figure 5. Pair screening per cohort: candidate pairs, pairs passing the Engle–Granger test (identical to the selected pairs in every cohort, because at most 20 ever qualify), and the number expected to pass by chance alone.](figures/fig5_selection_funnel.png)
 
 ## 10. Robustness analysis
+
+This section has three parts that must not be confused. Section 10.1 contains the **pre-specified** robustness variants, fixed in our specification before any backtest. Section 10.2 contains a multiple-testing sensitivity designed before the real-data run. Section 10.3 contains **post-baseline exploratory** experiments, designed after we had seen the results. None of them replaces the headline.
+
+### 10.1 Pre-specified robustness variants
 
 We change **one** design choice at a time and keep everything else identical, including costs, thresholds and the 2006–2025 evaluation window. These runs are reported once; they are not used to choose a better strategy.
 
@@ -385,12 +389,14 @@ We change **one** design choice at a time and keep everything else identical, in
 
 No variant earns a positive excess return. Sharpe ratios range from −0.40 to −0.02.
 
-- **Grouping level (rows 2–4).** Broader groups give more candidate pairs, fill more of the 20 slots and roughly double slot utilisation. The loss shrinks from −0.59% to −0.12% a year, but it never turns into a gain, and the maximum drawdown grows. We do not read row 4 as evidence that sector-level pairs work. It was fixed in advance as a robustness check, its Sharpe ratio is still negative, and with about 624 candidates the chance rate alone (about 67 pairs per cohort) exceeds the 20 available slots.
+- **Grouping level (rows 2–4).** Broader groups give more candidate pairs, fill more of the 20 slots and roughly double slot utilisation. The loss shrinks from −0.59% to −0.12% a year, but it never turns into a gain, and the maximum drawdown grows. We do not read row 4 as evidence that sector-level pairs work. It was fixed in advance as a robustness check, and its Sharpe ratio is still negative. Moreover, with about 624 candidates our simulated null *expects* about 67 pairs per cohort to pass by chance, more than the 20 available slots. This is an expected number under the null, not a count of actual false discoveries, which we cannot identify pair by pair.
 - **24-month formation (row 5).** This variant has fewer stop-losses (35.7% of trades against 51.2%) and a smaller loss (−0.37% a year). A longer window may estimate the relationships a little more reliably, but the result is still negative.
 - **Quarterly reselection (row 6).** This variant trades more often with the same outcome as the headline (−0.62% a year).
 - **Distance ranking (row 7).** This row is identical to the headline by construction. Ranking only decides which pairs are traded when more than 20 qualify, and at the sub-industry level at most 20 ever qualify (exactly 20 in 2010H1 and 2015H1). We confirmed this directly: no cohort has more than 20 qualifying pairs (`output/pair_selection_diagnostics.csv`).
 
-*Exploratory multiple-testing sensitivity.* These rows are separate from the locked table (`output/exploratory_multiple_testing.csv`) and are not alternative headline results.
+### 10.2 Multiple-testing sensitivity (exploratory, designed before the real-data run)
+
+These rows are separate from the locked table (`output/exploratory_multiple_testing.csv`) and are not alternative headline results.
 
 | # | Variant | Change | Avg selected | Trades | Hit rate | Stop rate | Excess CAGR | Sharpe | MaxDD |
 |---|---|---|---|---|---|---|---|---|---|
@@ -399,6 +405,41 @@ No variant earns a positive excess return. Sharpe ratios range from −0.40 to �
 | E2 | Stricter p | qualify only if $\min(p_{ij},p_{ji}) < 1\%$ | 2.8 | 144 | 45.1% | 50.7% | −0.12% | −0.12 | −7.5% |
 
 Demanding stronger statistical evidence mainly reduces the number of trades, and with it the size of the losses. It does not improve the quality of the trades. Under E2 the hit rate (45.1%) and the stop rate (50.7%) are almost the same as in the headline. E1 trades too rarely (17 trades in 20 years) to support any conclusion.
+
+### 10.3 Post-baseline exploratory experiments: Prof. Conklin's suggestions
+
+After seeing the baseline results, we returned to the advice Prof. Conklin gave in our first meeting. He suggested estimating the spread's standard deviation with a 90-day window or an exponentially weighted average, keeping a static entry threshold somewhere between 1 and 3 sd, and choosing pairs by "sector alignment, size alignment". We also wanted to know what stopped-out spreads do after the exit. Each experiment changes one thing relative to the headline, is run once, and is **not** a candidate for a new headline. The details are in the supplementary document `report/exploratory_analysis.md` (code `exploratory.py`, results `output/exploratory/`).
+
+**Assumptions.** The *rolling* sd is the sample standard deviation of the last 90 daily spread values, measured around their own 90-day mean. The *EWMA* sd uses the RiskMetrics daily decay factor λ = 0.94, which gives a half-life of about 11 trading days; the meeting named no value, so we used the standard one. Both use data up to each day's close only, and trades are still executed the next day. The hedge ratio γ, the intercept c and the 2-sd entry rule are unchanged. "Size gap" is |ln(cap_A / cap_B)| on the ranking date. "Half-life" comes from an AR(1) regression on the formation spread. For these two characteristics we split each cohort's qualifying pairs at the median and trade the two halves separately.
+
+| Change (one at a time) | Excess CAGR | Sharpe | Vol | MaxDD | Trades | Hit rate | Stop rate | Capital use |
+|---|---|---|---|---|---|---|---|---|
+| **Headline (locked)** | **−0.59%** | **−0.40** | **1.45%** | **−13.5%** | **461** | **44.0%** | **51.2%** | **14.0%** |
+| Rolling 90-day sd | −0.33% | −0.15 | 2.00% | −11.4% | 553 | 52.8% | 35.3% | 22.7% |
+| EWMA sd (λ = 0.94) | −1.01% | −0.50 | 1.98% | −19.2% | 589 | 47.9% | 47.4% | 19.6% |
+| Entry 1.0 sd | −1.01% | −0.53 | 1.88% | −22.4% | 748 | 57.1% | 31.7% | 22.4% |
+| Entry 1.5 sd | −0.90% | −0.53 | 1.68% | −18.3% | 567 | 48.9% | 41.6% | 18.0% |
+| Entry 2.5 sd | −0.22% | −0.18 | 1.19% | −8.0% | 388 | 39.4% | 60.1% | 10.0% |
+| Entry 3.0 sd | −0.24% | −0.25 | 0.95% | −6.1% | 323 | 34.4% | 70.6% | 6.6% |
+| Top 200 universe | −0.69% | −0.28 | 2.36% | −21.2% | 945 | 44.0% | 50.9% | 28.9% |
+| All eligible S&P 500 | −0.85% | −0.33 | 2.51% | −20.0% | 985 | 43.2% | 51.9% | 26.6% |
+| Similar-size half of pairs | −0.32% | −0.32 | 1.01% | −7.5% | 236 | 44.1% | 50.8% | 7.7% |
+| Dissimilar-size half | −0.27% | −0.28 | 0.93% | −9.0% | 225 | 44.0% | 51.6% | 6.3% |
+| Fast-reversion half (short half-life) | −0.29% | −0.26 | 1.07% | −9.1% | 252 | 44.4% | 53.6% | 6.9% |
+| Slow-reversion half | −0.30% | −0.33 | 0.89% | −8.5% | 209 | 43.5% | 48.3% | 7.1% |
+| No stop-loss (counterfactual only) | −0.42% | −0.15 | 2.56% | −13.1% | 495 | 56.8% | 0.0% | 30.3% |
+
+*Each "half" portfolio trades about half of the headline's pairs, so the two halves should be compared with each other rather than with the headline.*
+
+What we learn:
+
+- **Volatility estimate.** The two alternatives move the result in opposite directions. The rolling sd loses less (−0.33% a year), while the EWMA sd loses more (−1.01%). Neither restores profitability. This does not mean the volatility estimate is irrelevant: it changes the Sharpe ratio noticeably, mostly by changing how often spreads reach the stop-loss. It is simply not what makes our strategy unprofitable.
+- **Static entry thresholds.** As Prof. Conklin predicted, the threshold is a trade-off. A low threshold gives many trades and a high win rate, while a high threshold gives few trades and more stop-losses. We kept each threshold fixed over time, as he advised. None is profitable, and the wider thresholds lose less mainly because less capital is at work.
+- **Why a higher win rate is not more profit.** The 1-sd entry wins 57% of its trades (more than the "55% of the time" mentioned in the meeting) but loses the most. Profit depends on the size of wins and losses as well as on how often we win. Entering at 1 sd, a winning trade captures only about 1 sd of convergence (from 1 to 0), while a losing trade gives up about 3 sd before the stop at 4. Many small wins are outweighed by fewer large losses.
+- **Size alignment and mean-reversion speed.** In our sample we find insufficient evidence that either one predicts returns. Across the 389 selected pairs, neither has a |t| above 0.6 in a regression of pair returns that also controls for the p-value, and the two halves of each split perform almost the same. With so few pairs this is not proof that the two characteristics are useless; we simply cannot detect any value in them.
+- **Universe size.** The top-200 and all-S&P 500 universes fill every slot but lose more per year. With about 1,400 candidates per cohort, the simulated null *expects* roughly 150 chance passes, far more than the 20 slots. Again, this is an expected number, not an observed count of false pairs.
+- **What stopped spreads do next.** After a stop, only 19% of spreads return to zero within the trading period, even though a median of 77 trading days remain. Keeping the position would have earned about zero on average, with gains and losses equally likely. Removing the stop-loss altogether (a counterfactual only; the locked rule is unchanged) still loses money (−0.42% a year) while using twice as much capital.
+- **How much to trust these differences.** The simple t-statistic of a Sharpe ratio over 20 years is about $4.5 \times SR$. It assumes independent daily returns. Our daily returns show little first-order autocorrelation (−0.02), but positions stay open for weeks and volatility clusters, so this t-statistic is only approximate. We also ran 13 exploratory variants. With a Bonferroni correction for 13 comparisons, a variant would need |t| above about 2.9 to count as significant. No variant reaches this, in either direction: the largest is t ≈ −2.4 for the 1-sd entry. So none is reliably better than the headline, and none is reliably profitable.
 
 ## 11. Limitations and assumptions
 
@@ -426,8 +467,9 @@ We set out to test whether a standard cointegration pairs strategy, fixed in adv
 2. **Decay.** There is nothing left to decay. The strategy loses at about the same rate in 2006–2015 (−0.53% a year) and 2016–2025 (−0.65%), and 26 of the 40 cohorts lose money.
 3. **Crises.** It lost at its normal rate during the GFC and made a small gain in 2020. The losses come mostly from calm years, so a crisis shutoff would not have helped.
 4. **Robustness.** None of the seven pre-specified variants is profitable. Pairing within broader GICS groups or using a 24-month formation window reduces the loss but does not remove it. Distance ranking changes nothing, because at most 20 pairs ever qualify.
+5. **Prof. Conklin's suggestions (exploratory, after the baseline).** Rolling (90-day) and exponentially weighted (λ = 0.94) volatility estimates, other static entry thresholds (1 to 3 sd), larger universes and splits by size similarity or mean-reversion speed did not restore profitability. The volatility estimate does change the results, in both directions, so it matters; it is just not the cause of the losses. A higher win rate did not mean higher profit, because the extra wins were small and the losses large. We found insufficient evidence in our sample that size alignment or half-life predicts pair returns. No exploratory variant is significantly different from zero once we allow for 13 comparisons.
 
-The main reason is pair selection. In 12 months of data on mega-caps within a sub-industry, the Engle–Granger screen finds about as many "cointegrated" pairs as pure chance would. More than half of the resulting trades end at the stop-loss, as spreads that were never truly linked keep drifting apart. These are disappointing results, but we believe they are honest ones. The opposite conclusion would have required changing the rules after seeing the data, which is the mistake our first attempt made. The main contribution of the project is a transparent, bias-free backtest in which every number can be traced back to point-in-time data and a rule fixed in advance.
+The main reason is pair selection. In 12 months of data on mega-caps within a sub-industry, the Engle–Granger screen passes about as many pairs as our simulated null expects by pure chance. We cannot say which selected pairs are false discoveries, but their behaviour is consistent with many relationships not persisting: more than half of the trades end at the stop-loss, and after a stop only one spread in five returns to its mean within the period. These are disappointing results, but we believe they are honest ones. The opposite conclusion would have required changing the rules after seeing the data, which is the mistake our first attempt made. The main contribution of the project is a transparent, bias-free backtest in which every number can be traced back to point-in-time data and a rule fixed in advance.
 
 ## 13. References
 
