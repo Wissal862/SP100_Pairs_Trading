@@ -1,0 +1,9 @@
+,0
+stopped_trades,236.0
+share_converged_later_in_period,0.1906779661016949
+median_days_to_converge,51.0
+share_beyond_stop_at_period_end,0.5805084745762712
+mean_hold_ret_if_kept,0.003449499390085224
+median_hold_ret_if_kept,-0.00033653884458134664
+share_hold_ret_positive,0.4957627118644068
+mean_loss_at_stop,-0.04312069423458444

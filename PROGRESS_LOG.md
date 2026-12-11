@@ -26,5 +26,10 @@ uv pip install --python .venv -r requirements.txt
 - First run stopped on the GICS-reshuffle check: spec §4.2 gives Best Buy's PERMNO (85914) for American Tower. Verified all 12 PERMNOs by ticker and corrected AMT to 86111. No strategy rule changed.
 - All checks pass. Headline (locked): excess CAGR −0.59%, Sharpe −0.40, 461 trades, 51% stop-losses; no robustness variant is profitable. Results are in report §9–10 and §12.
 
+### Post-baseline exploratory experiments (same day, after the results)
+- Compared the meeting transcript with our implementation (`report/exploratory_analysis.md` §1).
+- `exploratory.py` runs five single-change experiments motivated by the baseline results and the meeting: rolling/EWMA spread sd, universe size, entry threshold, what stopped spreads do afterwards, and size similarity / half-life. The script first checks that it reproduces the locked headline exactly. The only engine change is an optional per-day sd (the default path is unchanged and tested).
+- Result: all 13 variants lose money (Sharpe −0.53 to −0.15). After a stop, spreads behave like random walks (19% revert within the period). Neither size similarity nor half-life predicts pair returns. The headline is unchanged and no variant was promoted.
+
 ### Next
 1. Both of us read the report; fill in `ai_log/AI_USAGE.md`.

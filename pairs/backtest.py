@@ -24,6 +24,8 @@ def trade_pair(log_a, log_b, ret_a, ret_b, del_a, del_b, gamma, c, sigma,
     Returns (slot_ret, cost, exposed, trades) where slot_ret is net of costs, cost is the
     cost charged each day, exposed marks days with an overnight position, and trades is a
     list of dicts with day indices (entry_idx/exit_idx) and the exit reason.
+    sigma is a number (headline: frozen formation sd) or, for the post-baseline exploratory
+    volatility experiment only, an array of length K with the sd known at each day's close.
     """
     K = len(ret_a)
     w_a, w_b = 1.0 / (1.0 + gamma), gamma / (1.0 + gamma)
@@ -80,7 +82,8 @@ def trade_pair(log_a, log_b, ret_a, ret_b, del_a, del_b, gamma, c, sigma,
         # Step 5: observe z at today's close, queue an order for tomorrow's close
         if retired:
             continue
-        z = (log_a[idx] - gamma * log_b[idx] - c) / sigma
+        sig = sigma[idx] if np.ndim(sigma) else sigma
+        z = (log_a[idx] - gamma * log_b[idx] - c) / sig
         z_prev = z
         if np.isnan(z):
             continue
@@ -103,10 +106,12 @@ def trade_pair(log_a, log_b, ret_a, ret_b, del_a, del_b, gamma, c, sigma,
 
 
 def run_backtest(wide, cohorts, selected, n_slots=20, entry_z=2.0, exit_z=0.0, stop_z=4.0,
-                 cost_per_leg=0.0005):
+                 cost_per_leg=0.0005, sigma_path=None):
     """Trade every selected pair of every cohort and aggregate into 20 slots.
 
     `selected` = rows of select_pairs() with selected == True.
+    `sigma_path` (exploratory only): function(pair_row, cohort_row, days) -> daily sd array;
+    None = the frozen formation sd (headline).
     Returns dict with daily portfolio returns, slot matrices and the trade ledger.
     """
     cal = wide["ret"].index
@@ -123,7 +128,8 @@ def run_backtest(wide, cohorts, selected, n_slots=20, entry_z=2.0, exit_z=0.0, s
             r, cst, ex, tr = trade_pair(
                 get("logtr", a), get("logtr", b), get("ret", a), get("ret", b),
                 get("delisted", a).astype(bool), get("delisted", b).astype(bool),
-                pr["gamma"], pr["c"], pr["sigma"], entry_z, exit_z, stop_z, cost_per_leg)
+                pr["gamma"], pr["c"], pr["sigma"] if sigma_path is None else sigma_path(pr, co, days),
+                entry_z, exit_z, stop_z, cost_per_leg)
             slot_ret[:, k], slot_cost[:, k], slot_exp[:, k] = r, cst, ex
             for t in tr:
                 i0, i1 = t["entry_idx"], t["exit_idx"]

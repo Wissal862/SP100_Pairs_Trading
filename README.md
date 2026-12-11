@@ -44,6 +44,11 @@ VALIDATION.md           what was tested, expected vs actual
    cd report && uv run --no-project --with pypandoc_binary python -c "import pypandoc; pypandoc.convert_file('report_draft.md','docx',outputfile='report_draft.docx',extra_args=['--resource-path=.'])"
    ```
 
+5. Post-baseline exploratory experiments (run once after the locked study; real data only, ~40 min). They change one thing at a time and never replace the headline:
+   ```
+   .venv/Scripts/python exploratory.py                    # -> output/exploratory/, write-up in report/exploratory_analysis.md
+   ```
+
 If `data/raw/` is missing, `main.py` lists the missing files and runs the synthetic demo instead. Synthetic outputs are watermarked and are **not** historical results.
 
 The study needs licensed WRDS data, so it cannot be fully self-contained as the course code rules ask. Everything else follows them: plain `.py` files, one command, relative paths, outputs saved to `output/`.
