@@ -37,5 +37,11 @@ uv pip install --python .venv -r requirements.txt
 - Report corrected: quotes now match the meeting transcript, no claimed approval of the top-100 proxy, Do & Faff / RLF numbers checked against the abstracts, decay claims removed, causal wording softened, allocated vs deployed capital, aggregate vs position-level neutrality.
 - `post_review.py`: balanced-exposure variant (0.25 <= gamma <= 4), controlled SSD-selection comparison and a GGR-style distance strategy that reuses the engine. All lose less than the baseline; none is profitable after costs. No new headline.
 
+### Data diagnostics (branch `data-diagnostics`, no strategy change, no backtest)
+- Ran the reviewer's `data_diagnostics.py` unchanged on the real data; its rebuilt universe is identical to the baseline universe in all 40 cohorts.
+- Added `diagnostics_checks.py`: simulated reference values (no cointegration vs 20-day half-life) for the D09 statistics, persistence for all three spreads, and a fixed-direction version of D10 (the reviewer's D10 mixes A-on-B and B-on-A slopes).
+- Finding: prices behave like unit-root series (rarely rejected, which is not proof) and sub-industry peers co-move persistently. Out of sample, the selected spreads as a group cross their formation mean about 3 times per 6 months, as in a no-cointegration simulation (8-9 with a simulated 20-day half-life), for all three spread constructions. This does not show that every selected pair is spurious. Hedge ratios move by about 0.3 between overlapping cohorts. Write-up: `report/data_diagnostics_review.md`.
+- Security-level or per-pair files (D01, D04, D08, D10, D11, C3 per pair) stay local; only aggregates are committed. NYU's subscription terms are not public, so we kept the cautious rule. Synthesis for discussion: `report/data_synthesis.md`.
+
 ### Next
 1. Both of us read the report; fill in `ai_log/AI_USAGE.md`.

@@ -52,6 +52,8 @@ VALIDATION.md           what was tested, expected vs actual
 6. Post-review analysis (exploratory, real data only, ~5 min): inference, capital definitions, hedge-ratio diagnostics, a balanced-exposure variant and a GGR-style distance benchmark:
    ```
    .venv/Scripts/python post_review.py                    # -> output/post_review/, write-up in report/post_review_analysis.md
+   .venv/Scripts/python data_diagnostics.py               # reviewer's data diagnostics -> diagnostics_out/ (no backtest)
+   .venv/Scripts/python diagnostics_checks.py             # reference values and D10 fix -> diagnostics_out/C1-C3, write-up in report/data_diagnostics_review.md
    ```
 
 If `data/raw/` is missing, `main.py` lists the missing files and runs the synthetic demo instead. Synthetic outputs are watermarked and are **not** historical results.
