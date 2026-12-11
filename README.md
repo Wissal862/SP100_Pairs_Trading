@@ -49,6 +49,11 @@ VALIDATION.md           what was tested, expected vs actual
    .venv/Scripts/python exploratory.py                    # -> output/exploratory/, write-up in report/exploratory_analysis.md
    ```
 
+6. Post-review analysis (exploratory, real data only, ~5 min): inference, capital definitions, hedge-ratio diagnostics, a balanced-exposure variant and a GGR-style distance benchmark:
+   ```
+   .venv/Scripts/python post_review.py                    # -> output/post_review/, write-up in report/post_review_analysis.md
+   ```
+
 If `data/raw/` is missing, `main.py` lists the missing files and runs the synthetic demo instead. Synthetic outputs are watermarked and are **not** historical results.
 
 The study needs licensed WRDS data, so it cannot be fully self-contained as the course code rules ask. Everything else follows them: plain `.py` files, one command, relative paths, outputs saved to `output/`.

@@ -31,5 +31,11 @@ uv pip install --python .venv -r requirements.txt
 - `exploratory.py` runs five single-change experiments motivated by the baseline results and the meeting: rolling/EWMA spread sd, universe size, entry threshold, what stopped spreads do afterwards, and size similarity / half-life. The script first checks that it reproduces the locked headline exactly. The only engine change is an optional per-day sd (the default path is unchanged and tested).
 - Result: all 13 variants lose money (Sharpe −0.53 to −0.15). After a stop, spreads behave like random walks (19% revert within the period). Neither size similarity nor half-life predicts pair returns. The headline is unchanged and no variant was promoted.
 
+### Independent review (branch `post-review-analysis`)
+- Reproduced all seven review scripts on our data (paths only changed). No implementation error; the engine matches the reviewer's hand example exactly.
+- Confirmed: low power of the 12-month EG screen, placebo outcomes similar to ours, 46/389 pairs with gamma < 0.25 behind 59% of the net loss, borderline significance once Newey-West errors are used, about -4% a year per deployed dollar. Qualified: the 1% stop rate for mean-reverting spreads (true parameters assumed) and the trade-level t-test (assumes independent trades).
+- Report corrected: quotes now match the meeting transcript, no claimed approval of the top-100 proxy, Do & Faff / RLF numbers checked against the abstracts, decay claims removed, causal wording softened, allocated vs deployed capital, aggregate vs position-level neutrality.
+- `post_review.py`: balanced-exposure variant (0.25 <= gamma <= 4), controlled SSD-selection comparison and a GGR-style distance strategy that reuses the engine. All lose less than the baseline; none is profitable after costs. No new headline.
+
 ### Next
 1. Both of us read the report; fill in `ai_log/AI_USAGE.md`.
