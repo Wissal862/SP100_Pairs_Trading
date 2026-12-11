@@ -89,6 +89,33 @@ def restrict_to_level(screen, level):
     return screen[screen[f"{level}_A"] == screen[f"{level}_B"]].copy()
 
 
+def null_rejection_rate(n_sims=1000, n_obs=252, p_threshold=0.05, seed=0):
+    """Monte Carlo: how often does our rule (min of the two EG p-values < 5%) 'find'
+    cointegration between two INDEPENDENT random walks? This is the true false-positive
+    rate of the bidirectional screen, which is above the nominal 5%."""
+    rng = np.random.default_rng(seed)
+    one_way = both = 0
+    for _ in range(n_sims):
+        x, y = np.cumsum(rng.normal(0, 0.01, (2, n_obs)), axis=1)
+        p1, p2 = eg_pvalue(x, y), eg_pvalue(y, x)
+        one_way += p1 < p_threshold
+        both += min(p1, p2) < p_threshold
+    return {"n_sims": n_sims, "n_obs": n_obs, "size_one_direction": one_way / n_sims,
+            "size_min_of_both_directions": both / n_sims}
+
+
+def multiple_testing_table(sel, null_size, n_slots=20):
+    """Per cohort: how many pairs qualify versus how many we would expect by pure chance."""
+    g = sel.groupby("period_id")
+    t = pd.DataFrame({"candidates": g.size(), "qualifying": g["qualifies"].sum(),
+                      "selected": g["selected"].sum(),
+                      "selected_with_bh_q_below_5pct": g.apply(lambda d: int((d["selected"] & (d["q_bh"] < 0.05)).sum()),
+                                                               include_groups=False)})
+    t["expected_false_positives"] = t["candidates"] * null_size
+    t["qualifying_minus_expected"] = t["qualifying"] - t["expected_false_positives"]
+    return t.reset_index()
+
+
 def select_pairs(screen, n_slots=20, rank_by="p"):
     """Rank qualifying pairs within each cohort and keep the top n_slots.
 

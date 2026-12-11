@@ -123,6 +123,14 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(int(s["selected"].sum()), 20)                # unaffected by q-values
 
 
+class TestMultipleTesting(unittest.TestCase):
+    def test_min_of_two_directions_rejects_more_often(self):
+        from pairs.selection import null_rejection_rate
+        r = null_rejection_rate(n_sims=300, n_obs=252, seed=3)
+        self.assertGreaterEqual(r["size_min_of_both_directions"], r["size_one_direction"])
+        self.assertGreater(r["size_min_of_both_directions"], 0.05)      # anti-conservative
+
+
 class TestFormationTradingSeparation(unittest.TestCase):
     def test_screen_ignores_trading_period_data(self):
         """Changing prices after rank_date must not change any selection statistic."""

@@ -73,6 +73,17 @@ def run_robustness(raw, wide, calendar, cohorts, universe, headline_R, out_dir, 
     sel = selection.select_pairs(selection.restrict_to_level(broad, "gsubind"), rank_by="ssd")
     rows.append(run_one(wide, cohorts, sel, "7 RLF SSD ranking")[0])
 
+    # Supplementary multiple-testing sensitivity (NOT part of the locked 7-row table):
+    # keep the headline screen but demand stronger evidence before a pair can qualify.
+    base = selection.select_pairs(selection.restrict_to_level(broad, "gsubind"))
+    for name, extra in [("S1 Supplementary: BH-FDR q < 5%", base["q_bh"] < 0.05),
+                        ("S2 Supplementary: p < 1%", base["p"] < 0.01)]:
+        s = base.drop(columns=["rank", "selected", "slot", "q_bh"]).copy()
+        s.loc[s["reject_reason"].str.startswith("qualified"), "reject_reason"] = ""
+        s["qualifies"] = s["qualifies"] & extra
+        s.loc[~s["qualifies"] & (s["reject_reason"] == ""), "reject_reason"] = "stricter evidence filter"
+        rows.append(run_one(wide, cohorts, selection.select_pairs(s), name)[0])
+
     table = pd.DataFrame(rows)
     table.to_csv(out_dir / "robustness_table.csv", index=False)
     return table

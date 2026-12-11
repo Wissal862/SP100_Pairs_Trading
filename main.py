@@ -100,6 +100,14 @@ def run(raw, out_dir, real_data, run_robust=True):
     step("4. Engle-Granger screen and top-20 selection (formation data only)")
     screen = selection.screen_all(wide, cohorts, universe, GROUP_LEVEL, P_THRESHOLD)
     sel = selection.select_pairs(screen, N_SLOTS, "p")
+    null = selection.null_rejection_rate(n_sims=1000, n_obs=int(screen["n_obs"].median()))
+    pd.Series(null).to_csv(out_dir / "eg_null_size_simulation.csv")
+    mt = selection.multiple_testing_table(sel, null["size_min_of_both_directions"], N_SLOTS)
+    mt.to_csv(out_dir / "multiple_testing_by_cohort.csv", index=False)
+    print(f"  false-positive rate on independent random walks: one direction "
+          f"{null['size_one_direction']:.1%}, min of both directions {null['size_min_of_both_directions']:.1%}")
+    print(f"  per cohort: candidates {mt['candidates'].median():.0f} (median), qualifying "
+          f"{mt['qualifying'].median():.0f}, expected by chance {mt['expected_false_positives'].median():.1f}")
 
     step("5. Walk-forward backtest")
     res = backtest.run_backtest(wide, cohorts, sel[sel["selected"]], N_SLOTS, ENTRY_Z, EXIT_Z, STOP_Z, COST_PER_LEG)

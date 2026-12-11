@@ -1,0 +1,59 @@
+# Cointegration pairs trading on US large caps, 2006–2025
+
+NYU Hedge Fund Strategies (Prof. James Conklin), final project.
+
+We backtest a cointegration-based mean-reversion pairs strategy on a point-in-time universe of the 100 largest S&P 500 companies. Pairs are re-selected every six months from 2006 to 2025, using CRSP total returns with delistings, historical GICS codes and no look-ahead. The locked method is in [`spec.md`](spec.md), the vocabulary in [`GLOSSARY.md`](GLOSSARY.md) and the current status in [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+
+## Layout
+
+```
+main.py                 runs everything (data checks -> selection -> backtest -> tear sheet -> robustness)
+pairs/common.py         paths + the locked strategy constants
+pairs/data_prep.py      raw WRDS -> return panel, cohort dates, top-100 universes, hard-fail checks
+pairs/selection.py      bidirectional Engle-Granger screen, OLS hedge ratio, top-20 selection
+pairs/backtest.py       per-pair 5-step daily state machine, 20 capital slots
+pairs/evaluation.py     tear-sheet metrics, tables (CSV) and figures (PNG)
+pairs/robustness.py     single-change robustness variants
+pairs/synthetic.py      SYNTHETIC WRDS-shaped data for tests and the demo run
+tests/                  unittest suite (hand-calculated P&L, biases, delistings, ...)
+report/                 report draft (Markdown -> Word)
+VALIDATION.md           what was tested, expected vs actual
+```
+
+## Reproduce
+
+1. Create the environment (Python 3.13, course library versions plus `pyarrow`):
+   ```
+   uv venv --python 3.13 .venv
+   uv pip install --python .venv -r requirements.txt
+   ```
+2. Put the WRDS files in `data/raw/` (licensed, never committed; see `PROJECT_STATUS.md` §3 for the exact names).
+3. Run the tests and the study:
+   ```
+   .venv/Scripts/python -m unittest discover -s tests -t .     # ~10 s
+   .venv/Scripts/python main.py                                # real data -> output/  (~15 min incl. robustness)
+   .venv/Scripts/python main.py --skip-robustness              # headline only (~3 min)
+   .venv/Scripts/python main.py --synthetic                    # SYNTHETIC demo -> output_synthetic/
+   ```
+   (On macOS/Linux use `.venv/bin/python`.)
+
+If `data/raw/` is missing, `main.py` lists the missing files and runs the synthetic demo instead. Synthetic outputs are watermarked and are **not** historical results.
+
+The study needs licensed WRDS data, so it cannot be fully self-contained as the course code rules ask. Everything else follows them: plain `.py` files, one command, relative paths, outputs saved to `output/`.
+
+## Main outputs (`output/`)
+
+| File | Content |
+|---|---|
+| `headline_metrics.csv` | excess CAGR, volatility, Sharpe, max drawdown, SPY beta/alpha/correlation, trade statistics, diversification |
+| `daily_returns.csv`, `daily_slot_returns.csv` | daily portfolio excess returns (net and gross) and the 20 slot series |
+| `trade_ledger.csv` | every trade: pair, hedge ratio, signal/entry/exit dates, exit reason, return, P&L contribution |
+| `pair_selection_diagnostics.csv` | every candidate pair: GICS, p-values both ways, γ, c, σ, rank, rejection reason, BH q-value |
+| `exit_reasons.csv`, `cohort_table.csv`, `subperiods.csv`, `regimes.csv`, `gross_vs_net.csv` | tear-sheet tables |
+| `top10_trades.csv`, `bottom10_trades.csv`, `delisting_trades.csv` | trade-level attribution |
+| `multiple_testing_by_cohort.csv`, `eg_null_size_simulation.csv` | multiple-testing diagnostics |
+| `robustness_table.csv` | 7 locked single-change variants and 2 supplementary rows |
+| `fig1..fig5_*.png` | equity curve, drawdown, cohort returns, exit reasons, selection funnel |
+| `data_checks/` | validation results, logged fills, eligibility drops, reconciliation with Kevin's files |
+
+See [`PROGRESS_LOG.md`](PROGRESS_LOG.md) for the work log.
